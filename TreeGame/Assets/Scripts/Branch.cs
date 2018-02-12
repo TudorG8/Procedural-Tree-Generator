@@ -7,9 +7,11 @@ public class Branch{
 	public TreeScript treeScript;
 	public Vector3 centerBottom;
 	public Vector3 centerTop   ;
-	public List<int> verticeIndexes  = new List<int>();
-	public List<int> triangles       = new List<int>();
+	public List<int> verticeIndexes = new List<int>();
+	public List<int> triangles      = new List<int>();
 	public Branch childBranch;
+
+	[SerializeField] public List<BranchFragment> segments;
 
 	public List<Vector3> GrowHeight(List<Vector3> vertices, float height) {
 		for (int i = treeScript.sides; i < treeScript.sides * 2; i++) {
@@ -28,6 +30,43 @@ public class Branch{
 		}
 		return vertices;
 	}
+	/*
+	public void CreateNewSegment() {
+		Vector3 angles = new Vector3(0, 360 / treeScript.sides, 0);
+		Vector3 center = segments [segments.Count - 1].Center + new Vector3 (0, treeScript.initialHeight, 0);
+		Vector3 position = center + new Vector3 (0, treeScript.initialWidth, 0);
+		BranchFragment segment = new BranchFragment (center, treeScript.sides);
+		for (int i = 0; i < treeScript.sides; i++) {
+			position = UsefullMethods.RotateAroundPoint (position, center, angles);
+			treeScript.vertices.Add (position);
+			segment.Points [i] = i + treeScript.latestIndex + 1;
+		}
+		segments.Add (segment);
+	}
+
+	public void TriangulateSegments(BranchFragment bottom, BranchFragment top) {
+		int sides = treeScript.sides;
+		for (int i = 0; i < bottom.Points; i++) {
+			int botIndex = bottom.Points [i];
+			int topIndex = top   .Points [i];
+			int x1, x2, x3;
+			x1 = botIndex + i % sides;
+			x2 = botIndex + (i + 1) % sides;
+			x3 = topIndex + i % sides;
+
+			triangles.Add (x1);
+			triangles.Add (x2);
+			triangles.Add (x3);
+
+			x1 = topIndex + i % sides;
+			x2 = botIndex + (i + 1) % sides;
+			x3 = topIndex + (i + 1) % sides;
+
+			triangles.Add (x1);
+			triangles.Add (x2);
+			triangles.Add (x3);
+		}
+	}*/
 
 	public void CreateBranch() {
 		Vector3 angles = new Vector3(0, 360 / treeScript.sides, 0);
