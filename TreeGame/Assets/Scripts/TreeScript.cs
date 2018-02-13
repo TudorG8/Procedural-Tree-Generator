@@ -3,28 +3,59 @@ using System.Collections.Generic;
 using UnityEngine;
 
 public class TreeScript : MonoBehaviour {
-	[SerializeField] MeshFilter   meshFilter  ;
-	[SerializeField] MeshRenderer meshRenderer;
+	[SerializeField] public MeshFilter   meshFilter  ;
+	[SerializeField] public MeshRenderer meshRenderer;
 	[SerializeField] public GameObject   testPrefab  ;
 
-	[SerializeField] public int sides  ;
-	[SerializeField] float branchWidth ;
-	[SerializeField] float branchHeight;
+	[SerializeField] public bool  reachedMaxVertices;
+	[SerializeField] public int   verticeCount      ;
+	[SerializeField] public bool  automatic    ; // Tick this to allow the tree to grow automatically
+	[SerializeField] public int   sides        ; // How many sides the branches will have
+	[SerializeField] public int   segments     ; // How many segments each branch will have
+	[SerializeField] public float branchWidth  ; 
+	[SerializeField] public float branchHeight ; // Maximum height a branch can reach
 	[SerializeField] public float initialWidth ;
 	[SerializeField] public float initialHeight;
+	[SerializeField] public float heightGrowth ; // How much a branch grows in height per second
+	[SerializeField] public float widthGrowth  ; // How much a branch grows in width per second
 	[SerializeField] public float percentageEnd;
 
 	[SerializeField] Branch branch;
 
 	public List<Vector3> vertices  = new List<Vector3>();
 	public List<int    > triangles = new List<int    >();
+
+	public float GetDistanceBetweenSegments() {
+		return branchHeight / segments;
+	}
+
+	public float GetSegmentGrowthRate() {
+		return heightGrowth / segments;
+	}
+
+	public bool IsBranchRoot(Branch branch) {
+		return this.branch == branch;
+	}
+
 	void Awake() {
 		GenerateInitialBranch ();
 	}
 
 	void Update() {
-		branch.GrowHeight (0.1f);
-		SetMesh (vertices, triangles);
+		if (automatic) {
+			Step ();
+			verticeCount = vertices.Count;
+			if (verticeCount > 60000)
+				reachedMaxVertices = true;
+		}
+	}
+
+	public void Step() {
+		if (!reachedMaxVertices) {
+			branch.GrowHeight ();
+			branch.GrowWidth ();
+			SetMesh (vertices, triangles);
+		}
 	}
 
 	public void GenerateInitialBranch () {
@@ -33,14 +64,14 @@ public class TreeScript : MonoBehaviour {
 		Vector3 angles = new Vector3(0, 360 / sides, 0);
 		Vector3 center = new Vector3 ();
 		Vector3 position = center + new Vector3 (0, 0, initialWidth);
-		BranchFragment segment = new BranchFragment (this, center, sides);
+		BranchFragment segment = new BranchFragment (this, center, Vector3.up, sides);
 		for (int i = 0; i < sides; i++) {
 			position = UsefullMethods.RotateAroundPoint (position, center, angles);
 			vertices.Add (position);
 			segment.Points [i] = i;
 		}
 		branch.segments.Add (segment);
-		branch.CreateNewSegment ();
+		branch.CreateNewSegment (Vector3.up, 0f);
 		branch.TriangulateLastTwoSegments ();
 
 		SetMesh (vertices, triangles);

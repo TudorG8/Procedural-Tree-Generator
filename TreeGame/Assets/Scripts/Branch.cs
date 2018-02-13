@@ -6,9 +6,11 @@ using UnityEngine;
 public class Branch{
 	public TreeScript treeScript;
 
+	float angles;
+	[SerializeField] public bool finishedGrowing = false;
 	[SerializeField] public float currentGrowth;
 	[SerializeField] public List<BranchFragment> segments;
-	[SerializeField] public List<Branch        > children;
+	[HideInInspector] public List<Branch        > children;
 
 	public Branch(TreeScript treeScript) {
 		this.treeScript = treeScript;
@@ -17,31 +19,65 @@ public class Branch{
 		currentGrowth = treeScript.initialHeight;
 	}
 
-	public void GrowHeight(float height) {
-		if (currentGrowth < 1.0f) {
-			float growth = height * Time.deltaTime;
+	public void GrowHeight() {
+		if (finishedGrowing) {
+			for (int i = 0; i < children.Count; i++) {
+				children [i].GrowHeight ();
+			}
+			return;
+		}
+		
+		if (currentGrowth < treeScript.GetDistanceBetweenSegments()) {
+			float growth = treeScript.GetSegmentGrowthRate() * Time.deltaTime;
 			currentGrowth += growth;
 			segments [segments.Count - 1].AddHeight (growth);
 		} 
 		else {
-			CreateNewSegment ();
+			if (segments.Count == (treeScript.segments + 1)) {
+				finishedGrowing = true;
+				currentGrowth = 0;
+				CreateCurvedBranch ( 20);
+				CreateCurvedBranch (-20);
+				return;
+			}
+
+			CreateNewSegment (segments [segments.Count - 1].Rotation, 0f);
 			TriangulateLastTwoSegments ();
-			currentGrowth = treeScript.initialHeight;
+			currentGrowth = currentGrowth % treeScript.GetDistanceBetweenSegments ();
+		}
+	}
+
+	public void GrowWidth() {
+		float growth = treeScript.widthGrowth * Time.deltaTime;
+		int startingIndex = treeScript.IsBranchRoot (this) ? 0 : 1;
+		for (int i = startingIndex; i < segments.Count; i++) {
+			segments [i].AddWidth (growth);
+		}
+
+		for (int i = 0; i < children.Count; i++) {
+			children [i].GrowWidth ();
 		}
 	}
 
 	public void CopyFinalSegmentInto(Branch branch) {
 		branch.segments.Add (segments [segments.Count - 1]);
+		//GameObject.Instantiate (treeScript.testPrefab, segments [segments.Count - 1].Center, Quaternion.identity);
 	}
 
-	public void CreateNewSegment() {
-		Vector3 angles = new Vector3(0, 360 / treeScript.sides, 0);
-		Vector3 center = segments [segments.Count - 1].Center + new Vector3 (0, treeScript.initialHeight, 0);
-		Vector3 position = center + new Vector3 (0, 0, treeScript.initialWidth);
-		BranchFragment segment = new BranchFragment (treeScript, center, treeScript.sides);
+	public void CreateNewSegment(Vector3 rotation, float height) {
+		Vector3 angles = Quaternion.AngleAxis (360 / treeScript.sides, rotation).eulerAngles;
+		Vector3 center = segments [segments.Count - 1].Center + segments [segments.Count - 1].Rotation * height;
+		//GameObject.Instantiate (treeScript.testPrefab, center, Quaternion.identity);
+
+		Vector3 rotationThing = Quaternion.Euler (90, 0, 0) * rotation;
+		Vector3 position = center + rotationThing * (treeScript.initialWidth / 2);
+
+		BranchFragment segment = new BranchFragment (treeScript, center, rotation, treeScript.sides);
 
 		for (int i = 0; i < treeScript.sides; i++) {
 			position = UsefullMethods.RotateAroundPoint (position, center, angles);
+			//GameObject o = GameObject.Instantiate (treeScript.testPrefab, position, Quaternion.identity) as GameObject;
+			//o.transform.localScale = new Vector3 (0.05f, 0.05f, 0.05f);
 			treeScript.vertices.Add (position);
 			segment.Points [i] = treeScript.vertices.Count - 1;
 		}
@@ -72,12 +108,37 @@ public class Branch{
 			treeScript.triangles.Add (x2);
 			treeScript.triangles.Add (x3);
 		}
+
+		treeScript.triangles.Add (top.Points[0]);
+		treeScript.triangles.Add (top.Points[1]);
+		treeScript.triangles.Add (top.Points[2]);
+
+		treeScript.triangles.Add (top.Points[0]);
+		treeScript.triangles.Add (top.Points[2]);
+		treeScript.triangles.Add (top.Points[3]);
+	}
+
+	public Branch CreateChildrenBranch(Vector3 direction, float height) {
+		Branch branch = new Branch (treeScript);
+		CopyFinalSegmentInto (branch);
+		branch.CreateNewSegment (direction, height);
+		branch.TriangulateLastTwoSegments ();
+		children.Add (branch);
+		return branch;
 	}
 
 	public void CreateStraightBranch() {
-		Branch branch = new Branch (treeScript);
-		CopyFinalSegmentInto (branch);
-		branch.CreateNewSegment ();
+		CreateChildrenBranch (Vector3.up, 0f);
+	}
+
+	public void CreateCurvedBranch(float angles) {
+		Vector3 rotation = segments [segments.Count - 1].Rotation;
+		//rotation = Quaternion.AngleAxis(90, rotation).eulerAngles.normalized;
+		Vector3 direction1 = Quaternion.Euler(angles, 0, 0) * rotation;
+
+		Branch branch = CreateChildrenBranch (direction1.normalized, 0f);
+		branch.CreateNewSegment (direction1, 0f);
 		branch.TriangulateLastTwoSegments ();
+		branch.angles = angles;
 	}
 }

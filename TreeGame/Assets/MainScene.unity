@@ -38,7 +38,7 @@ RenderSettings:
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 0}
-  m_IndirectSpecularColor: {r: 0.44657898, g: 0.4964133, b: 0.5748178, a: 1}
+  m_IndirectSpecularColor: {r: 0.44657826, g: 0.49641263, b: 0.57481676, a: 1}
 --- !u!157 &3
 LightmapSettings:
   m_ObjectHideFlags: 0
@@ -186,14 +186,21 @@ MonoBehaviour:
   meshFilter: {fileID: 392212079}
   meshRenderer: {fileID: 392212078}
   testPrefab: {fileID: 1248269847473908, guid: 92ab796f70416451597ba6aacedb8c35, type: 2}
+  reachedMaxVertices: 0
+  verticeCount: 0
+  automatic: 1
   sides: 4
+  segments: 5
   branchWidth: 0.01
   branchHeight: 0.5
-  initialWidth: 0.1
+  initialWidth: 0.01
   initialHeight: 0
+  heightGrowth: 3
+  widthGrowth: 0.005
   percentageEnd: 0.1
   branch:
     treeScript: {fileID: 0}
+    finishedGrowing: 0
     currentGrowth: 0
     segments: []
     children: []
