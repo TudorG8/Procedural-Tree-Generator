@@ -7,6 +7,7 @@ public class Branch{
 	public TreeScript treeScript;
 
 	float angles;
+	public float yRotation;
 	[SerializeField] public bool finishedGrowing = false;
 	[SerializeField] public float currentGrowth;
 	[SerializeField] public List<BranchFragment> segments;
@@ -36,8 +37,8 @@ public class Branch{
 			if (segments.Count == (treeScript.segments + 1)) {
 				finishedGrowing = true;
 				currentGrowth = 0;
-				CreateCurvedBranch ( 20);
-				CreateCurvedBranch (-20);
+				CreateCurvedBranch ( 20,  90);
+				CreateCurvedBranch (-20,  90);
 				return;
 			}
 
@@ -67,12 +68,13 @@ public class Branch{
 	public void CreateNewSegment(Vector3 rotation, float height) {
 		Vector3 angles = Quaternion.AngleAxis (360 / treeScript.sides, rotation).eulerAngles;
 		Vector3 center = segments [segments.Count - 1].Center + segments [segments.Count - 1].Rotation * height;
-		//GameObject.Instantiate (treeScript.testPrefab, center, Quaternion.identity);
 
 		Vector3 rotationThing = Quaternion.Euler (90, 0, 0) * rotation;
 		Vector3 position = center + rotationThing * (treeScript.initialWidth / 2);
 
 		BranchFragment segment = new BranchFragment (treeScript, center, rotation, treeScript.sides);
+		//GameObject.Instantiate (treeScript.testPrefab, segment.Center, Quaternion.identity);
+		//GameObject.Instantiate (treeScript.testPrefab, segment.Center + segment.Rotation, Quaternion.identity);
 
 		for (int i = 0; i < treeScript.sides; i++) {
 			position = UsefullMethods.RotateAroundPoint (position, center, angles);
@@ -131,14 +133,29 @@ public class Branch{
 		CreateChildrenBranch (Vector3.up, 0f);
 	}
 
-	public void CreateCurvedBranch(float angles) {
+	public void CreateCurvedBranch(float angles, float yAngles) {
 		Vector3 rotation = segments [segments.Count - 1].Rotation;
-		//rotation = Quaternion.AngleAxis(90, rotation).eulerAngles.normalized;
+		Vector3 perpendicular = Quaternion.Euler (90, 0, 0) * rotation;
+		Vector3 rotatedPerpendicular = Quaternion.AngleAxis (yAngles + yRotation, rotation) * perpendicular;
+		Vector3 actualRotation = Quaternion.AngleAxis (angles, rotatedPerpendicular) * rotation;
 		Vector3 direction1 = Quaternion.Euler(angles, 0, 0) * rotation;
 
-		Branch branch = CreateChildrenBranch (direction1.normalized, 0f);
-		branch.CreateNewSegment (direction1, 0f);
+		/*
+		GameObject obj;
+		obj = GameObject.Instantiate (treeScript.testPrefab, segments [segments.Count - 1].Center + rotation, Quaternion.identity) as GameObject;
+		obj.name = "original";
+		obj = GameObject.Instantiate (treeScript.testPrefab, segments [segments.Count - 1].Center + perpendicular, Quaternion.identity) as GameObject;
+		obj.name = "perpendicular";
+		obj = GameObject.Instantiate (treeScript.testPrefab, segments [segments.Count - 1].Center + rotatedPerpendicular, Quaternion.identity) as GameObject;
+		obj.name = "actual perpendicular";
+		obj = GameObject.Instantiate (treeScript.testPrefab, segments [segments.Count - 1].Center + actualRotation, Quaternion.identity) as GameObject;
+		obj.name = "rotation";
+		*/
+
+		Branch branch = CreateChildrenBranch (actualRotation, 0f);
+		branch.CreateNewSegment (actualRotation, 0f);
 		branch.TriangulateLastTwoSegments ();
 		branch.angles = angles;
+		branch.yRotation = yRotation + yAngles;
 	}
 }

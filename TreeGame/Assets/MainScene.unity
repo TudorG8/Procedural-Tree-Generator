@@ -38,7 +38,7 @@ RenderSettings:
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 0}
-  m_IndirectSpecularColor: {r: 0.44657826, g: 0.49641263, b: 0.57481676, a: 1}
+  m_IndirectSpecularColor: {r: 0.44657898, g: 0.4964133, b: 0.5748178, a: 1}
 --- !u!157 &3
 LightmapSettings:
   m_ObjectHideFlags: 0
@@ -196,10 +196,11 @@ MonoBehaviour:
   initialWidth: 0.01
   initialHeight: 0
   heightGrowth: 3
-  widthGrowth: 0.005
+  widthGrowth: 0.01
   percentageEnd: 0.1
   branch:
     treeScript: {fileID: 0}
+    yRotation: 0
     finishedGrowing: 0
     currentGrowth: 0
     segments: []
