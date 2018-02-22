@@ -29,10 +29,13 @@ public class TreeScript : MonoBehaviour {
 	public MinMaxInt childrenChance;
 	public MinMaxInt angleChance;
 	public Gradient  colorGradient;
+	public int chanceSegmentSpawns;
 	public float maxWidth;
 	public int verticeTest;
 	public int minimumHeight;
 	public int currentHeight;
+
+
 	public float GetDistanceBetweenSegments() {
 		return branchHeight / segments;
 	}

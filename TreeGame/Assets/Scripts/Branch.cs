@@ -113,6 +113,17 @@ public class Branch{
 			segment.Colors [i] = treeScript.colors  .Count - 1;
 		}
 		segments.Add (segment);
+
+		int random = Random.Range (0, 100);
+		if (partOfTheOriginalBranch)
+			random /= 10;
+		if (treeScript.currentHeight > treeScript.minimumHeight && random < treeScript.chanceSegmentSpawns) {
+			int currentAngle = Random.Range (0, 360);
+
+			int anglesTest = 70;
+
+			CreateCurvedBranch (anglesTest, currentAngle, false);
+		}
 	}
 
 	public void TriangulateLastTwoSegments() {
