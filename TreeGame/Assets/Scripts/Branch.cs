@@ -2,12 +2,12 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-[System.Serializable]
 public class Branch{
-	public TreeScript treeScript;
+	TreeScript treeScript; 
 
 	float angles;
 	public float yRotation;
+	public bool partOfTheOriginalBranch;
 	[SerializeField] public bool finishedGrowing = false;
 	[SerializeField] public float currentGrowth;
 	[SerializeField] public List<BranchFragment> segments;
@@ -37,14 +37,41 @@ public class Branch{
 			if (segments.Count == (treeScript.segments + 1)) {
 				finishedGrowing = true;
 				currentGrowth = 0;
-				CreateCurvedBranch ( 20,  90);
-				CreateCurvedBranch (-20,  90);
+				HandleChildren ();
 				return;
 			}
 
 			CreateNewSegment (segments [segments.Count - 1].Rotation, 0f);
 			TriangulateLastTwoSegments ();
 			currentGrowth = currentGrowth % treeScript.GetDistanceBetweenSegments ();
+		}
+	}
+
+	public void SetColors() {
+		for (int i = 0; i < segments.Count; i++) {
+			segments [i].SetColors ();
+		}
+
+		for (int i = 0; i < children.Count; i++) {
+			children [i].SetColors ();
+		}
+	}
+		
+	void HandleChildren() {
+		int childrenCount = treeScript.childrenChance.GetRandomWithCurve();
+		int currentAngle = Random.Range (0, 360);
+		int anglesBetweenBranches = 360 / childrenCount;
+
+		if ((partOfTheOriginalBranch && childrenCount == 1) || treeScript.currentHeight <= treeScript.minimumHeight) {
+			CreateCurvedBranch (0, 0, true);
+			treeScript.currentHeight++;
+		} 
+		else {
+			for (int i = 0; i < childrenCount; i++) {
+				int angles = treeScript.angleChance.GetRandomWithCurve ();
+				CreateCurvedBranch (angles, currentAngle, false);
+				currentAngle += anglesBetweenBranches;
+			}
 		}
 	}
 
@@ -81,7 +108,9 @@ public class Branch{
 			//GameObject o = GameObject.Instantiate (treeScript.testPrefab, position, Quaternion.identity) as GameObject;
 			//o.transform.localScale = new Vector3 (0.05f, 0.05f, 0.05f);
 			treeScript.vertices.Add (position);
+			treeScript.colors.Add (Color.white);
 			segment.Points [i] = treeScript.vertices.Count - 1;
+			segment.Colors [i] = treeScript.colors  .Count - 1;
 		}
 		segments.Add (segment);
 	}
@@ -133,7 +162,7 @@ public class Branch{
 		CreateChildrenBranch (Vector3.up, 0f);
 	}
 
-	public void CreateCurvedBranch(float angles, float yAngles) {
+	public void CreateCurvedBranch(float angles, float yAngles, bool originalBranch) {
 		Vector3 rotation = segments [segments.Count - 1].Rotation;
 		Vector3 perpendicular = Quaternion.Euler (90, 0, 0) * rotation;
 		Vector3 rotatedPerpendicular = Quaternion.AngleAxis (yAngles + yRotation, rotation) * perpendicular;
@@ -157,5 +186,6 @@ public class Branch{
 		branch.TriangulateLastTwoSegments ();
 		branch.angles = angles;
 		branch.yRotation = yRotation + yAngles;
+		branch.partOfTheOriginalBranch = originalBranch;
 	}
 }

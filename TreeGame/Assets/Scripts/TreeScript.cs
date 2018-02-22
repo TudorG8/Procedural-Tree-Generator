@@ -20,11 +20,19 @@ public class TreeScript : MonoBehaviour {
 	[SerializeField] public float widthGrowth  ; // How much a branch grows in width per second
 	[SerializeField] public float percentageEnd;
 
-	[SerializeField] Branch branch;
+	Branch branch;
 
 	public List<Vector3> vertices  = new List<Vector3>();
 	public List<int    > triangles = new List<int    >();
+	public List<Color  > colors    = new List<Color  >();
 
+	public MinMaxInt childrenChance;
+	public MinMaxInt angleChance;
+	public Gradient  colorGradient;
+	public float maxWidth;
+	public int verticeTest;
+	public int minimumHeight;
+	public int currentHeight;
 	public float GetDistanceBetweenSegments() {
 		return branchHeight / segments;
 	}
@@ -39,13 +47,15 @@ public class TreeScript : MonoBehaviour {
 
 	void Awake() {
 		GenerateInitialBranch ();
+		//childrenChance.TestValues();
+		//automatic = false;
 	}
 
 	void Update() {
 		if (automatic) {
 			Step ();
 			verticeCount = vertices.Count;
-			if (verticeCount > 60000)
+			if (verticeCount > verticeTest)
 				reachedMaxVertices = true;
 		}
 	}
@@ -54,13 +64,14 @@ public class TreeScript : MonoBehaviour {
 		if (!reachedMaxVertices) {
 			branch.GrowHeight ();
 			branch.GrowWidth ();
-			SetMesh (vertices, triangles);
+			branch.SetColors ();
+			SetMesh (vertices, triangles, colors);
 		}
 	}
 
 	public void GenerateInitialBranch () {
 		branch = new Branch (this);
-		branch.treeScript = this;
+		branch.partOfTheOriginalBranch = true;
 		Vector3 angles = new Vector3(0, 360 / sides, 0);
 		Vector3 center = new Vector3 ();
 		Vector3 position = center + new Vector3 (0, 0, initialWidth);
@@ -68,18 +79,23 @@ public class TreeScript : MonoBehaviour {
 		for (int i = 0; i < sides; i++) {
 			position = UsefullMethods.RotateAroundPoint (position, center, angles);
 			vertices.Add (position);
+			colors  .Add (Color.white);
 			segment.Points [i] = i;
+			segment.Colors [i] = i;
 		}
 		branch.segments.Add (segment);
 		branch.CreateNewSegment (Vector3.up, 0f);
 		branch.TriangulateLastTwoSegments ();
 
-		SetMesh (vertices, triangles);
+		SetMesh (vertices, triangles, colors);
+
+		currentHeight = 1;
 	}
 
-	public void SetMesh(List<Vector3> vertices, List<int> triangles) {
-		this.meshFilter.mesh.vertices  = vertices .ToArray();
-		this.meshFilter.mesh.triangles = triangles.ToArray();
+	public void SetMesh(List<Vector3> vertices, List<int> triangles, List<Color> colors) {
+		this.meshFilter.mesh.vertices  = vertices .ToArray ();
+		this.meshFilter.mesh.triangles = triangles.ToArray ();
+		this.meshFilter.mesh.colors    = colors   .ToArray ();
 		this.meshFilter.mesh.RecalculateNormals ();
 	}
 }
