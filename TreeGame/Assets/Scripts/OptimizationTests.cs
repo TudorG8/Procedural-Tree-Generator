@@ -104,7 +104,7 @@ public class OptimizationTests : MonoBehaviour {
 		Vector3 pos = center + new Vector3 (0, 0, 1);
 		// Generate bottom vertices
 		for (int j = 0; j < 4; j++) {
-			pos = UsefullMethods.RotateAroundPoint (pos, center, new Vector3(0, 90f, 0));
+			pos = UsefulMethods.RotateAroundPoint (pos, center, new Vector3(0, 90f, 0));
 			vertices.Add (pos);
 			totalVertices++;
 		}
@@ -113,7 +113,7 @@ public class OptimizationTests : MonoBehaviour {
 		center = center + new Vector3 (0, 1, 0);
 		pos = center + new Vector3 (0, 0, 1);
 		for (int j = 0; j < 4; j++) {
-			pos = UsefullMethods.RotateAroundPoint (pos, center, new Vector3(0, 90f, 0));
+			pos = UsefulMethods.RotateAroundPoint (pos, center, new Vector3(0, 90f, 0));
 			vertices.Add (pos);
 			totalVertices++;
 		}

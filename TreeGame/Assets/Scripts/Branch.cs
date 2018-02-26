@@ -3,25 +3,38 @@ using System.Collections.Generic;
 using UnityEngine;
 
 public class Branch{
-	TreeScript treeScript; 
+	[SerializeField] float yRotation              ; // Rotation around the y axis of the current branch
+	[SerializeField] bool  partOfTheOriginalBranch; // For now, the original branch is the first branch to be created
+	[SerializeField] bool  finishedGrowing        ; // Whether the branch finished growing all of its segments
+	[SerializeField] float currentGrowth          ; // The amount the branch has grown from its last segment
 
-	float angles;
-	public float yRotation;
-	public bool partOfTheOriginalBranch;
-	[SerializeField] public bool finishedGrowing = false;
-	[SerializeField] public float currentGrowth;
-	[SerializeField] public List<BranchFragment> segments;
-	[HideInInspector] public List<Branch        > children;
+	TreeScript           treeScript; // The tree script holds settings required to calculate branch growth
+	List<BranchSegment>  segments  ; // Segments are used to hold vertice references
+	List<Branch>         children  ; // Any branch that was created with this branch as its parent
 
-	public Branch(TreeScript treeScript) {
+	public Branch(TreeScript treeScript, bool partOfTheOriginalBranch) {
 		this.treeScript = treeScript;
-		segments = new List<BranchFragment> ();
+
+		segments = new List<BranchSegment> ();
 		children = new List<Branch        > ();
-		currentGrowth = treeScript.initialHeight;
+
+		this.partOfTheOriginalBranch = partOfTheOriginalBranch;
 	}
 
+	BranchSegment GetFinalSegment() {
+		return segments [segments.Count - 1];
+	}
+
+	/**
+	 * To simulate realistic growth in trees, only the most recent branches will ever grow in height.
+	 * This means that once a branch has grown all the way, no more growth will happen in height.
+	 * Since each branch is made of many segments, each step we check if we reached the points where we want a new
+	 * segment, at which point we actually create it. 
+	 * 	Each time a segment is created, a new branch may be created.
+	 */
 	public void GrowHeight() {
 		if (finishedGrowing) {
+			// Recursively call the same method on children, which will eventually make the right branch grow
 			for (int i = 0; i < children.Count; i++) {
 				children [i].GrowHeight ();
 			}
@@ -31,50 +44,32 @@ public class Branch{
 		if (currentGrowth < treeScript.GetDistanceBetweenSegments()) {
 			float growth = treeScript.GetSegmentGrowthRate() * Time.deltaTime;
 			currentGrowth += growth;
-			segments [segments.Count - 1].AddHeight (growth);
+			GetFinalSegment().AddHeight (growth);
 		} 
 		else {
+			// The growth may have overshot at this point, so need to correct it.
+			float overGrowth = GetFinalSegment().Height - treeScript.GetDistanceBetweenSegments();
+			GetFinalSegment().AddHeight (-overGrowth);
+
+			// Check if is the final segment
 			if (segments.Count == (treeScript.segments + 1)) {
 				finishedGrowing = true;
 				currentGrowth = 0;
-				HandleChildren ();
+				OnBranchGrowthFinished ();
 				return;
 			}
 
-			CreateNewSegment (segments [segments.Count - 1].Rotation, 0f);
+			// Not the final segment, so make a new one
+			CreateNewSegment (GetFinalSegment().Rotation, 0f);
 			TriangulateLastTwoSegments ();
 			currentGrowth = currentGrowth % treeScript.GetDistanceBetweenSegments ();
 		}
 	}
 
-	public void SetColors() {
-		for (int i = 0; i < segments.Count; i++) {
-			segments [i].SetColors ();
-		}
-
-		for (int i = 0; i < children.Count; i++) {
-			children [i].SetColors ();
-		}
-	}
-		
-	void HandleChildren() {
-		int childrenCount = treeScript.childrenChance.GetRandomWithCurve();
-		int currentAngle = Random.Range (0, 360);
-		int anglesBetweenBranches = 360 / childrenCount;
-
-		if ((partOfTheOriginalBranch && childrenCount == 1) || treeScript.currentHeight <= treeScript.minimumHeight) {
-			CreateNewBranch (0, 0, true);
-			treeScript.currentHeight++;
-		} 
-		else {
-			for (int i = 0; i < childrenCount; i++) {
-				int angles = treeScript.angleChance.GetRandomWithCurve ();
-				CreateNewBranch (angles, currentAngle, false);
-				currentAngle += anglesBetweenBranches;
-			}
-		}
-	}
-
+	/**
+	 * Growth happens every step, where each segment grows a little wider.
+	 * Recursively calls the same method on all children.
+	 */
 	public void GrowWidth() {
 		float growth = treeScript.widthGrowth * Time.deltaTime;
 		int startingIndex = treeScript.IsBranchRoot (this) ? 0 : 1;
@@ -87,16 +82,32 @@ public class Branch{
 		}
 	}
 
-	public void CopyFinalSegmentInto(Branch branch) {
-		branch.segments.Add (segments [segments.Count - 1]);
-		//GameObject.Instantiate (treeScript.testPrefab, segments [segments.Count - 1].Center, Quaternion.identity);
+	/**
+	 * Calculate the colors of each segment.
+	 * Recursively calls the same method on all children.
+	 */
+	public void CalculateColors() {
+		for (int i = 0; i < segments.Count; i++) {
+			segments [i].CalculateColors ();
+		}
+
+		for (int i = 0; i < children.Count; i++) {
+			children [i].CalculateColors ();
+		}
 	}
 
-	public void CreateSegment(Vector3 center, Vector3 rotation) {
-		BranchFragment segment = new BranchFragment (treeScript, center, rotation, treeScript.sides);
+	public void CopyFinalSegmentInto(Branch branch) {
+		branch.segments.Add (segments [segments.Count - 1]);
+	}
+
+	public void CreateSegment(Vector3 center, Vector3 rotation, Vector3 angles, float width) {
+		BranchSegment segment = new BranchSegment (treeScript, center, rotation, treeScript.sides);
+
+		Vector3 perpendicular = Quaternion.Euler (90, 0, 0) * rotation;
+		Vector3 position = center + perpendicular * (width / 2);
 
 		for (int i = 0; i < treeScript.sides; i++) {
-			position = UsefullMethods.RotateAroundPoint (position, center, angles);
+			position = UsefulMethods.RotateAroundPoint (position, center, angles);
 
 			treeScript.vertices.Add (position);
 			treeScript.colors.Add (Color.white);
@@ -108,40 +119,18 @@ public class Branch{
 	}
 	public void CreateNewSegment(Vector3 rotation, float height) {
 		Vector3 angles = Quaternion.AngleAxis (360 / treeScript.sides, rotation).eulerAngles;
-		Vector3 center = segments [segments.Count - 1].Center + segments [segments.Count - 1].Rotation * height;
+		Vector3 center = GetFinalSegment().Center + GetFinalSegment().Rotation * height;
 
-		Vector3 rotationThing = Quaternion.Euler (90, 0, 0) * rotation;
-		Vector3 position = center + rotationThing * (treeScript.initialWidth / 2);
+		CreateSegment (center, rotation, angles, treeScript.initialWidth);
 
-		BranchFragment segment = new BranchFragment (treeScript, center, rotation, treeScript.sides);
-
-		for (int i = 0; i < treeScript.sides; i++) {
-			position = UsefullMethods.RotateAroundPoint (position, center, angles);
-
-			treeScript.vertices.Add (position);
-			treeScript.colors.Add (Color.white);
-			segment.Points [i] = treeScript.vertices.Count - 1;
-			segment.Colors [i] = treeScript.colors  .Count - 1;
-		}
-		segments.Add (segment);
-
-		int random = Random.Range (0, 100);
-		if (partOfTheOriginalBranch)
-			random /= 10;
-		if (treeScript.currentHeight > treeScript.minimumHeight && random < treeScript.chanceSegmentSpawns) {
-			int currentAngle = Random.Range (0, 360);
-
-			int anglesTest = 70;
-
-			CreateNewBranch (anglesTest, currentAngle, false);
-		}
+		OnSegmentGrowth ();
 	}
 
 	public void TriangulateLastTwoSegments() {
-		TriangulateSegments (segments [segments.Count - 1], segments [segments.Count - 2]);
+		TriangulateSegments (GetFinalSegment(), segments [segments.Count - 2]);
 	}
 
-	public void TriangulateSegments(BranchFragment top, BranchFragment bottom) {
+	public void TriangulateSegments(BranchSegment top, BranchSegment bottom) {
 		int sides = treeScript.sides;
 		for (int i = 0; i < bottom.Points.Length; i++) {
 			int x1, x2, x3;
@@ -171,17 +160,57 @@ public class Branch{
 		treeScript.triangles.Add (top.Points[3]);
 	}
 
-	public void CreateNewBranch(float angles, float yAngles, bool originalBranch) {
+	void OnBranchGrowthFinished () {
+		int childrenCount = treeScript.childrenChance.GetRandomWithCurve();
+		int currentAngle = Random.Range (0, 360);
+		int anglesBetweenBranches = 360 / childrenCount;
+
+		if ((partOfTheOriginalBranch && childrenCount == 1) || treeScript.currentHeight <= treeScript.minimumHeight) {
+			CreateNewBranch (0, 0, true);
+			treeScript.currentHeight++;
+		} 
+		else {
+			for (int i = 0; i < childrenCount; i++) {
+				int angles = treeScript.angleChance.GetRandomWithCurve ();
+				CreateNewBranch (angles, currentAngle, false);
+				currentAngle += anglesBetweenBranches;
+			}
+		}
+	}
+
+	public void OnSegmentGrowth() {
+		if(treeScript.currentHeight > treeScript.minimumHeight) {
+			int random = Random.Range (0, 100);
+			int compareValue = partOfTheOriginalBranch ? treeScript.chanceSegmentSpawnsOnOriginalBranch : treeScript.chanceSegmentSpawns;
+
+			if(random < compareValue) {
+				int currentAngle = Random.Range (0, 360);
+
+				int anglesTest = 70;
+
+				CreateNewBranch (anglesTest, currentAngle, false);
+			}
+		}
+	}
+
+	/**
+	 * The process for creating a new branch is the following:
+	 * 	Rotate yAngles around the y axis of the branch, which is rotation.
+	 * 	Rotate xAngles in the direction given by the previous step.
+	 * 	Create a new branch
+	 * 	Copy the final segment of the previous branch into it.
+	 * 	Create two new segments
+	 * 	Triangulate everything between the segments.
+	 */
+	public void CreateNewBranch(float xAngles, float yAngles, bool partOfTheOriginalBranch) {
 		Vector3 rotation = segments [segments.Count - 1].Rotation;
 		Vector3 perpendicular = Quaternion.Euler (90, 0, 0) * rotation;
 		Vector3 rotatedPerpendicular = Quaternion.AngleAxis (yAngles + yRotation, rotation) * perpendicular;
-		Vector3 actualRotation = Quaternion.AngleAxis (angles, rotatedPerpendicular) * rotation;
-		Vector3 direction1 = Quaternion.Euler(angles, 0, 0) * rotation;
+		Vector3 actualRotation = Quaternion.AngleAxis (xAngles, rotatedPerpendicular) * rotation;
+		Vector3 direction1 = Quaternion.Euler(xAngles, 0, 0) * rotation;
 
-		Branch branch = new Branch (treeScript);
-		branch.angles = angles;
+		Branch branch = new Branch (treeScript, partOfTheOriginalBranch);
 		branch.yRotation = yRotation + yAngles;
-		branch.partOfTheOriginalBranch = originalBranch;
 
 		CopyFinalSegmentInto (branch);
 		branch.CreateNewSegment (actualRotation, 0f);

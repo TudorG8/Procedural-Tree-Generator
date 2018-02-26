@@ -3,22 +3,24 @@ using System.Collections.Generic;
 using UnityEngine;
 
 public class TreeScript : MonoBehaviour {
-	[SerializeField] public MeshFilter   meshFilter  ;
-	[SerializeField] public MeshRenderer meshRenderer;
-	[SerializeField] public GameObject   testPrefab  ;
+	// Imports
+	[SerializeField] MeshFilter   meshFilter  ;
+	[SerializeField] MeshRenderer meshRenderer;
+	[SerializeField] GameObject   testPrefab  ;
 
+	// Game Settings
 	[SerializeField] public bool  reachedMaxVertices;
 	[SerializeField] public int   verticeCount      ;
 	[SerializeField] public bool  automatic    ; // Tick this to allow the tree to grow automatically
 	[SerializeField] public int   sides        ; // How many sides the branches will have
 	[SerializeField] public int   segments     ; // How many segments each branch will have
-	[SerializeField] public float branchWidth  ; 
-	[SerializeField] public float branchHeight ; // Maximum height a branch can reach
-	[SerializeField] public float initialWidth ;
-	[SerializeField] public float initialHeight;
+
+	// Tree Settings
 	[SerializeField] public float heightGrowth ; // How much a branch grows in height per second
 	[SerializeField] public float widthGrowth  ; // How much a branch grows in width per second
-	[SerializeField] public float percentageEnd;
+	[SerializeField] public float initialWidth ; // The initial width any branch will start at
+	[SerializeField] public float baseWidth    ; // The width of the first segment
+	[SerializeField] public float branchHeight ; // Maximum height a branch can reach
 
 	Branch branch;
 
@@ -26,15 +28,22 @@ public class TreeScript : MonoBehaviour {
 	public List<int    > triangles = new List<int    >();
 	public List<Color  > colors    = new List<Color  >();
 
+	public RandomChanceValues randomTest;
 	public MinMaxInt childrenChance;
 	public MinMaxInt angleChance;
 	public Gradient  colorGradient;
 	public int chanceSegmentSpawns;
+	public int chanceSegmentSpawnsOnOriginalBranch;
 	public float maxWidth;
 	public int verticeTest;
 	public int minimumHeight;
 	public int currentHeight;
 
+	void OnValidate() {
+		Debug.Log("MyComponent::OnValidate()");
+		if (randomTest != null)
+			randomTest.OnValidate ();
+	}
 
 	public float GetDistanceBetweenSegments() {
 		return branchHeight / segments;
@@ -67,32 +76,23 @@ public class TreeScript : MonoBehaviour {
 
 
 	public void GenerateInitialBranch () {
-		branch = new Branch (this);
-		branch.partOfTheOriginalBranch = true;
-		Vector3 angles = new Vector3(0, 360 / sides, 0);
+		branch = new Branch (this, true);
 		Vector3 center = new Vector3 ();
-		Vector3 position = center + new Vector3 (0, 0, initialWidth);
-		BranchFragment segment = new BranchFragment (this, center, Vector3.up, sides);
-		for (int i = 0; i < sides; i++) {
-			position = UsefullMethods.RotateAroundPoint (position, center, angles);
-			vertices.Add (position);
-			colors  .Add (Color.white);
-			segment.Points [i] = i;
-			segment.Colors [i] = i;
-		}
-		branch.segments.Add (segment);
+		Vector3 rotation = Vector3.up;
+		Vector3 angles = Quaternion.AngleAxis (360 / sides, rotation).eulerAngles;
+		branch.CreateSegment (center, rotation, angles, baseWidth);
 		branch.CreateNewSegment (Vector3.up, 0f);
 		branch.TriangulateLastTwoSegments ();
 
-		CalculateMesh ();
-
 		currentHeight = 1;
+
+		CalculateMesh ();
 	}
 
 	public void Step() {
-		branch.GrowHeight ();
-		branch.GrowWidth  ();
-		branch.SetColors  ();
+		branch.GrowHeight      ();
+		branch.GrowWidth       ();
+		branch.CalculateColors ();
 		CalculateMesh ();
 	}
 
