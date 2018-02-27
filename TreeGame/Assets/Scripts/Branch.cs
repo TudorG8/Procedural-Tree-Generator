@@ -63,6 +63,8 @@ public class Branch{
 			CreateNewSegment (GetFinalSegment().Rotation, 0f);
 			TriangulateLastTwoSegments ();
 			currentGrowth = currentGrowth % treeScript.GetDistanceBetweenSegments ();
+
+			OnSegmentGrowth ();
 		}
 	}
 
@@ -122,8 +124,6 @@ public class Branch{
 		Vector3 center = GetFinalSegment().Center + GetFinalSegment().Rotation * height;
 
 		CreateSegment (center, rotation, angles, treeScript.initialWidth);
-
-		OnSegmentGrowth ();
 	}
 
 	public void TriangulateLastTwoSegments() {
@@ -150,7 +150,6 @@ public class Branch{
 			treeScript.triangles.Add (x2);
 			treeScript.triangles.Add (x3);
 		}
-
 		treeScript.triangles.Add (top.Points[0]);
 		treeScript.triangles.Add (top.Points[1]);
 		treeScript.triangles.Add (top.Points[2]);
@@ -161,7 +160,7 @@ public class Branch{
 	}
 
 	void OnBranchGrowthFinished () {
-		int childrenCount = treeScript.childrenChance.GetRandomWithCurve();
+		int childrenCount = treeScript.randomTest3.GetRandom ();
 		int currentAngle = Random.Range (0, 360);
 		int anglesBetweenBranches = 360 / childrenCount;
 
@@ -180,15 +179,16 @@ public class Branch{
 
 	public void OnSegmentGrowth() {
 		if(treeScript.currentHeight > treeScript.minimumHeight) {
-			int random = Random.Range (0, 100);
-			int compareValue = partOfTheOriginalBranch ? treeScript.chanceSegmentSpawnsOnOriginalBranch : treeScript.chanceSegmentSpawns;
+			int branchesToGrow = partOfTheOriginalBranch ? treeScript.randomTest2.GetRandom () : treeScript.randomTest.GetRandom ();
 
-			if(random < compareValue) {
-				int currentAngle = Random.Range (0, 360);
-
-				int anglesTest = 70;
-
-				CreateNewBranch (anglesTest, currentAngle, false);
+			if (branchesToGrow == 0)
+				return;
+			
+			int currentAngle = Random.Range (0, 360);
+			int angles = 360 / branchesToGrow;
+			for (int i = 0; i < branchesToGrow; i++) {
+				CreateNewBranch (70, currentAngle, false);
+				currentAngle += angles;
 			}
 		}
 	}

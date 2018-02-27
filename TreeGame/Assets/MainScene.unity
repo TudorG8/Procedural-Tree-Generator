@@ -38,7 +38,7 @@ RenderSettings:
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 0}
-  m_IndirectSpecularColor: {r: 0.44657898, g: 0.4964133, b: 0.5748178, a: 1}
+  m_IndirectSpecularColor: {r: 0.44657826, g: 0.49641263, b: 0.57481676, a: 1}
 --- !u!157 &3
 LightmapSettings:
   m_ObjectHideFlags: 0
@@ -191,16 +191,47 @@ MonoBehaviour:
   automatic: 1
   sides: 4
   segments: 5
-  branchWidth: 0.01
-  branchHeight: 0.5
-  initialWidth: 0.01
-  initialHeight: 0
   heightGrowth: 6
   widthGrowth: 0.01
-  percentageEnd: 0.1
+  initialWidth: 0.01
+  baseWidth: 0.01
+  branchHeight: 0.5
   vertices: []
   triangles: 
   colors: []
+  randomTest:
+    points:
+    - value: 0
+      percentage: 90
+      chance: 90
+    - value: 1
+      percentage: 8
+      chance: 8
+    - value: 2
+      percentage: 2
+      chance: 2
+  randomTest2:
+    points:
+    - value: 0
+      percentage: 80
+      chance: 80
+    - value: 1
+      percentage: 10
+      chance: 10
+    - value: 2
+      percentage: 5
+      chance: 5
+    - value: 3
+      percentage: 5
+      chance: 5
+  randomTest3:
+    points:
+    - value: 1
+      percentage: 50
+      chance: 50
+    - value: 2
+      percentage: 50
+      chance: 50
   childrenChance:
     randomnessCurve:
       serializedVersion: 2
@@ -208,32 +239,20 @@ MonoBehaviour:
       - serializedVersion: 2
         time: 0
         value: 0
-        inSlope: 1
-        outSlope: 1.6666666
-        tangentMode: 69
-      - serializedVersion: 2
-        time: 0.3
-        value: 0.5
-        inSlope: 1.6666666
-        outSlope: 1.2500001
-        tangentMode: 69
-      - serializedVersion: 2
-        time: 0.7
-        value: 1
-        inSlope: 1.2500001
+        inSlope: 0
         outSlope: 0
-        tangentMode: 69
+        tangentMode: 0
       - serializedVersion: 2
         time: 1
         value: 1
-        inSlope: -0
-        outSlope: 1
-        tangentMode: 5
+        inSlope: 2
+        outSlope: 2
+        tangentMode: 0
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 0
     min: 1
-    max: 1
+    max: 2
   angleChance:
     randomnessCurve:
       serializedVersion: 2
@@ -285,6 +304,7 @@ MonoBehaviour:
     m_NumColorKeys: 3
     m_NumAlphaKeys: 2
   chanceSegmentSpawns: 5
+  chanceSegmentSpawnsOnOriginalBranch: 20
   maxWidth: 0.05
   verticeTest: 10000
   minimumHeight: 2

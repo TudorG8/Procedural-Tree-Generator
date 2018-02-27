@@ -19,16 +19,16 @@ namespace CustomPropertyDrawers {
 			// Calculate rects
 			var valueRect      = new Rect(position.x     , position.y, 30, position.height);
 			var percentageRect = new Rect(position.x + 35, position.y, 50, position.height);
-			var nameRect       = new Rect(position.x + 90, position.y, position.width - 90, position.height);
+			var chanceRect     = new Rect(position.x + 90, position.y, position.width - 90, position.height);
 
 			SerializedProperty valueProp      = property.FindPropertyRelative ("value"     );
 			SerializedProperty percentageProp = property.FindPropertyRelative ("percentage");
 			SerializedProperty chanceProp     = property.FindPropertyRelative ("chance"    );
 
 			// Draw fields - passs GUIContent.none to each so they are drawn without labels
-			EditorGUI.IntField(valueRect     , valueProp.intValue);
-			EditorGUI.IntField(percentageRect, percentageProp.intValue);
-			EditorGUI.PropertyField(nameRect      , chanceProp    , GUIContent.none);
+			EditorGUI.PropertyField(valueRect      , valueProp     , GUIContent.none);
+			EditorGUI.PropertyField(percentageRect , percentageProp, GUIContent.none);
+			EditorGUI.PropertyField(chanceRect     , chanceProp    , GUIContent.none);
 
 			// Set indent back to what it was
 			EditorGUI.indentLevel = indent;
