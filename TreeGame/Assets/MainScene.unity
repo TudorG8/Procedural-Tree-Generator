@@ -38,7 +38,7 @@ RenderSettings:
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 0}
-  m_IndirectSpecularColor: {r: 0.44657826, g: 0.49641263, b: 0.57481676, a: 1}
+  m_IndirectSpecularColor: {r: 0.44657898, g: 0.4964133, b: 0.5748178, a: 1}
 --- !u!157 &3
 LightmapSettings:
   m_ObjectHideFlags: 0
@@ -227,11 +227,8 @@ MonoBehaviour:
   randomTest3:
     points:
     - value: 1
-      percentage: 50
-      chance: 50
-    - value: 2
-      percentage: 50
-      chance: 50
+      percentage: 100
+      chance: 100
   childrenChance:
     randomnessCurve:
       serializedVersion: 2

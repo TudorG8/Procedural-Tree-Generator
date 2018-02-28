@@ -64,7 +64,7 @@ public class Branch{
 			TriangulateLastTwoSegments ();
 			currentGrowth = currentGrowth % treeScript.GetDistanceBetweenSegments ();
 
-			OnSegmentGrowth ();
+			//OnSegmentGrowth ();
 		}
 	}
 
@@ -123,6 +123,8 @@ public class Branch{
 		Vector3 angles = Quaternion.AngleAxis (360 / treeScript.sides, rotation).eulerAngles;
 		Vector3 center = GetFinalSegment().Center + GetFinalSegment().Rotation * height;
 
+		SpawnTestPrefab (center, Color.black, Vector3.one * 0.05f, treeScript.transform);
+
 		CreateSegment (center, rotation, angles, treeScript.initialWidth);
 	}
 
@@ -165,7 +167,7 @@ public class Branch{
 		int anglesBetweenBranches = 360 / childrenCount;
 
 		if ((partOfTheOriginalBranch && childrenCount == 1) || treeScript.currentHeight <= treeScript.minimumHeight) {
-			CreateNewBranch (0, 0, true);
+			CreateNewBranch (20, 90, true);
 			treeScript.currentHeight++;
 		} 
 		else {
@@ -203,11 +205,16 @@ public class Branch{
 	 * 	Triangulate everything between the segments.
 	 */
 	public void CreateNewBranch(float xAngles, float yAngles, bool partOfTheOriginalBranch) {
-		Vector3 rotation = segments [segments.Count - 1].Rotation;
-		Vector3 perpendicular = Quaternion.Euler (90, 0, 0) * rotation;
+		Vector3 rotation = GetFinalSegment().Rotation;
+		Vector3 perpendicular = Quaternion.Euler (0, 0, 90) * Vector3.up;
 		Vector3 rotatedPerpendicular = Quaternion.AngleAxis (yAngles + yRotation, rotation) * perpendicular;
 		Vector3 actualRotation = Quaternion.AngleAxis (xAngles, rotatedPerpendicular) * rotation;
-		Vector3 direction1 = Quaternion.Euler(xAngles, 0, 0) * rotation;
+
+		GameObject parent = GameObject.Instantiate (treeScript.testPrefab, GetFinalSegment ().Center, Quaternion.identity) as GameObject;
+		SpawnTestPrefab (GetFinalSegment ().Center + rotation, Color.red, Vector3.one * 0.05f, parent.transform);
+		SpawnTestPrefab (GetFinalSegment ().Center + perpendicular, Color.green, Vector3.one * 0.05f, parent.transform);
+		SpawnTestPrefab (GetFinalSegment ().Center + rotatedPerpendicular, Color.blue, Vector3.one * 0.2f, parent.transform);
+		SpawnTestPrefab (GetFinalSegment ().Center + actualRotation, Color.cyan, Vector3.one * 0.05f, parent.transform);
 
 		Branch branch = new Branch (treeScript, partOfTheOriginalBranch);
 		branch.yRotation = yRotation + yAngles;
@@ -219,5 +226,12 @@ public class Branch{
 		branch.TriangulateLastTwoSegments ();
 
 		children.Add (branch);
+	}
+
+	public void SpawnTestPrefab(Vector3 position, Color color, Vector3 scale, Transform parent) {
+		GameObject obj = GameObject.Instantiate (treeScript.testPrefab, position, Quaternion.identity) as GameObject;
+		obj.transform.localScale = scale;
+		obj.GetComponent<MeshRenderer> ().material.color = color;
+		obj.transform.SetParent (parent);
 	}
 }

@@ -6,7 +6,7 @@ public class TreeScript : MonoBehaviour {
 	// Imports
 	[SerializeField] MeshFilter   meshFilter  ;
 	[SerializeField] MeshRenderer meshRenderer;
-	[SerializeField] GameObject   testPrefab  ;
+	[SerializeField] public GameObject   testPrefab  ;
 
 	// Game Settings
 	[SerializeField] public bool  reachedMaxVertices;
@@ -42,7 +42,7 @@ public class TreeScript : MonoBehaviour {
 	public int currentHeight;
 
 	void OnValidate() {
-		randomTest.OnValidate ();
+		randomTest .OnValidate ();
 		randomTest2.OnValidate ();
 		randomTest3.OnValidate ();
 	}
@@ -74,9 +74,7 @@ public class TreeScript : MonoBehaviour {
 				reachedMaxVertices = true;
 		}
 	}
-
-
-
+		
 	public void GenerateInitialBranch () {
 		branch = new Branch (this, true);
 		Vector3 center = new Vector3 ();
@@ -93,7 +91,7 @@ public class TreeScript : MonoBehaviour {
 
 	public void Step() {
 		branch.GrowHeight      ();
-		branch.GrowWidth       ();
+		//branch.GrowWidth       ();
 		branch.CalculateColors ();
 		CalculateMesh ();
 	}
