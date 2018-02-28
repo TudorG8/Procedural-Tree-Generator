@@ -167,7 +167,7 @@ public class Branch{
 		int anglesBetweenBranches = 360 / childrenCount;
 
 		if ((partOfTheOriginalBranch && childrenCount == 1) || treeScript.currentHeight <= treeScript.minimumHeight) {
-			CreateNewBranch (20, 90, true);
+			CreateNewBranch (20, 0, true);
 			treeScript.currentHeight++;
 		} 
 		else {
@@ -206,7 +206,10 @@ public class Branch{
 	 */
 	public void CreateNewBranch(float xAngles, float yAngles, bool partOfTheOriginalBranch) {
 		Vector3 rotation = GetFinalSegment().Rotation;
-		Vector3 perpendicular = Quaternion.Euler (0, 0, 90) * Vector3.up;
+		Vector3 perpendicular = (rotation == Vector3.up) ? Vector3.right : Vector3.Cross(Vector3.up, rotation).normalized;//Quaternion.Euler (0, 0, 90) * rotation;
+		if (rotation == Vector3.down) {
+			perpendicular = Vector3.Cross(rotation, Vector3.up).normalized;
+		}
 		Vector3 rotatedPerpendicular = Quaternion.AngleAxis (yAngles + yRotation, rotation) * perpendicular;
 		Vector3 actualRotation = Quaternion.AngleAxis (xAngles, rotatedPerpendicular) * rotation;
 
