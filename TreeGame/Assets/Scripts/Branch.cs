@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 public class Branch{
+	[SerializeField] public Vector3 perpendicular;
 	[SerializeField] float yRotation              ; // Rotation around the y axis of the current branch
 	[SerializeField] bool  partOfTheOriginalBranch; // For now, the original branch is the first branch to be created
 	[SerializeField] bool  finishedGrowing        ; // Whether the branch finished growing all of its segments
@@ -118,12 +119,14 @@ public class Branch{
 		}
 
 		segments.Add (segment);
+
+		OnSegmentGrowth ();
 	}
 	public void CreateNewSegment(Vector3 rotation, float height) {
 		Vector3 angles = Quaternion.AngleAxis (360 / treeScript.sides, rotation).eulerAngles;
 		Vector3 center = GetFinalSegment().Center + GetFinalSegment().Rotation * height;
 
-		SpawnTestPrefab (center, Color.black, Vector3.one * 0.05f, treeScript.transform);
+		//SpawnTestPrefab (center, Color.black, Vector3.one * 0.05f, treeScript.transform);
 
 		CreateSegment (center, rotation, angles, treeScript.initialWidth);
 	}
@@ -167,7 +170,7 @@ public class Branch{
 		int anglesBetweenBranches = 360 / childrenCount;
 
 		if ((partOfTheOriginalBranch && childrenCount == 1) || treeScript.currentHeight <= treeScript.minimumHeight) {
-			CreateNewBranch (20, 0, true);
+			CreateNewBranch (0, 0, true);
 			treeScript.currentHeight++;
 		} 
 		else {
@@ -206,21 +209,23 @@ public class Branch{
 	 */
 	public void CreateNewBranch(float xAngles, float yAngles, bool partOfTheOriginalBranch) {
 		Vector3 rotation = GetFinalSegment().Rotation;
-		Vector3 perpendicular = (rotation == Vector3.up) ? Vector3.right : Vector3.Cross(Vector3.up, rotation).normalized;//Quaternion.Euler (0, 0, 90) * rotation;
-		if (rotation == Vector3.down) {
-			perpendicular = Vector3.Cross(rotation, Vector3.up).normalized;
-		}
-		Vector3 rotatedPerpendicular = Quaternion.AngleAxis (yAngles + yRotation, rotation) * perpendicular;
+		//perpendicular = (rotation == Vector3.up || rotation == Vector3.down) ? Vector3.right : Vector3.Cross(Vector3.up, rotation).normalized;
+		Vector3 rotatedPerpendicular = Quaternion.AngleAxis (yAngles, rotation) * perpendicular;
 		Vector3 actualRotation = Quaternion.AngleAxis (xAngles, rotatedPerpendicular) * rotation;
 
-		GameObject parent = GameObject.Instantiate (treeScript.testPrefab, GetFinalSegment ().Center, Quaternion.identity) as GameObject;
-		SpawnTestPrefab (GetFinalSegment ().Center + rotation, Color.red, Vector3.one * 0.05f, parent.transform);
-		SpawnTestPrefab (GetFinalSegment ().Center + perpendicular, Color.green, Vector3.one * 0.05f, parent.transform);
-		SpawnTestPrefab (GetFinalSegment ().Center + rotatedPerpendicular, Color.blue, Vector3.one * 0.2f, parent.transform);
-		SpawnTestPrefab (GetFinalSegment ().Center + actualRotation, Color.cyan, Vector3.one * 0.05f, parent.transform);
-
+		/**
+		GameObject obj = GameObject.Instantiate (treeScript.testPrefab2) as GameObject;
+		obj.GetComponent<TestStuff> ().Initiate (
+			GetFinalSegment ().Center,
+			GetFinalSegment ().Center + rotation,
+			GetFinalSegment ().Center + perpendicular,
+			GetFinalSegment ().Center + rotatedPerpendicular,
+			GetFinalSegment ().Center + actualRotation
+		);
+		*/
 		Branch branch = new Branch (treeScript, partOfTheOriginalBranch);
 		branch.yRotation = yRotation + yAngles;
+		branch.perpendicular = rotatedPerpendicular;
 
 		CopyFinalSegmentInto (branch);
 		branch.CreateNewSegment (actualRotation, 0f);
@@ -236,5 +241,11 @@ public class Branch{
 		obj.transform.localScale = scale;
 		obj.GetComponent<MeshRenderer> ().material.color = color;
 		obj.transform.SetParent (parent);
+	}
+
+	public static float AngleSigned(Vector3 v1, Vector3 v2, Vector3 n) {
+		return Mathf.Atan2(
+			Vector3.Dot(n, Vector3.Cross(v1, v2)),
+			Vector3.Dot(v1, v2)) * Mathf.Rad2Deg;
 	}
 }

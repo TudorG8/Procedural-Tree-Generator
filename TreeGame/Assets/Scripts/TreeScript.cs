@@ -6,7 +6,8 @@ public class TreeScript : MonoBehaviour {
 	// Imports
 	[SerializeField] MeshFilter   meshFilter  ;
 	[SerializeField] MeshRenderer meshRenderer;
-	[SerializeField] public GameObject   testPrefab  ;
+	[SerializeField] public GameObject testPrefab ;
+	[SerializeField] public GameObject testPrefab2;
 
 	// Game Settings
 	[SerializeField] public bool  reachedMaxVertices;
@@ -77,6 +78,7 @@ public class TreeScript : MonoBehaviour {
 		
 	public void GenerateInitialBranch () {
 		branch = new Branch (this, true);
+		branch.perpendicular = Vector3.right;
 		Vector3 center = new Vector3 ();
 		Vector3 rotation = Vector3.up;
 		Vector3 angles = Quaternion.AngleAxis (360 / sides, rotation).eulerAngles;
