@@ -29,9 +29,8 @@ public class TreeScript : MonoBehaviour {
 	[HideInInspector] public List<int    > triangles = new List<int    >();
 	[HideInInspector] public List<Color  > colors    = new List<Color  >();
 
-	public RandomChanceValues randomTest;
-	public RandomChanceValues randomTest2;
-	public RandomChanceValues randomTest3;
+	public RandomChanceValues segmentGrowthSplitChance;
+	public RandomChanceValues branchGrowthSplitChance;
 	public MinMaxInt childrenChance;
 	public MinMaxInt angleChance;
 	public Gradient  colorGradient;
@@ -43,9 +42,8 @@ public class TreeScript : MonoBehaviour {
 	public int currentHeight;
 
 	void OnValidate() {
-		randomTest .OnValidate ();
-		randomTest2.OnValidate ();
-		randomTest3.OnValidate ();
+		segmentGrowthSplitChance.OnValidate ();
+		branchGrowthSplitChance.OnValidate ();
 	}
 
 	public float GetDistanceBetweenSegments() {
@@ -102,6 +100,6 @@ public class TreeScript : MonoBehaviour {
 		this.meshFilter.mesh.vertices  = vertices .ToArray ();
 		this.meshFilter.mesh.triangles = triangles.ToArray ();
 		this.meshFilter.mesh.colors    = colors   .ToArray ();
-		this.meshFilter.mesh.RecalculateNormals ();
+		//this.meshFilter.mesh.RecalculateNormals ();
 	}
 }

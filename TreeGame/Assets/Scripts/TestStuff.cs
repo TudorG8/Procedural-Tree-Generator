@@ -30,6 +30,7 @@ public class TestStuff : MonoBehaviour {
 			Debug.DrawLine (original.transform.position, rotation.transform.position, Color.red);
 			Debug.DrawLine (original.transform.position + Vector3.up, rotation.transform.position, Color.red);
 			Debug.DrawLine (original.transform.position, perpendicular.transform.position, Color.green);
+			Debug.DrawLine (original.transform.position, rotatedPerpendicular.transform.position, Color.blue);
 		}
 	}
 }

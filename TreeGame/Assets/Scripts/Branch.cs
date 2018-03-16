@@ -34,38 +34,35 @@ public class Branch{
 	 * 	Each time a segment is created, a new branch may be created.
 	 */
 	public void GrowHeight() {
-		if (finishedGrowing) {
-			// Recursively call the same method on children, which will eventually make the right branch grow
-			for (int i = 0; i < children.Count; i++) {
-				children [i].GrowHeight ();
-			}
-			return;
+		// Recursively call the same method on children, which will eventually make the right branch grow
+		for (int i = 0; i < children.Count; i++) {
+			children [i].GrowHeight ();
 		}
-		
-		if (currentGrowth < treeScript.GetDistanceBetweenSegments()) {
-			float growth = treeScript.GetSegmentGrowthRate() * Time.deltaTime;
-			currentGrowth += growth;
-			GetFinalSegment().AddHeight (growth);
-		} 
-		else {
-			// The growth may have overshot at this point, so need to correct it.
-			float overGrowth = GetFinalSegment().Height - treeScript.GetDistanceBetweenSegments();
-			GetFinalSegment().AddHeight (-overGrowth);
+		if (!finishedGrowing) {
+			if (currentGrowth < treeScript.GetDistanceBetweenSegments ()) {
+				float growth = treeScript.GetSegmentGrowthRate () * Time.deltaTime;
+				currentGrowth += growth;
+				GetFinalSegment ().AddHeight (growth);
+			} else {
+				// The growth may have overshot at this point, so need to correct it.
+				float overGrowth = GetFinalSegment ().Height - treeScript.GetDistanceBetweenSegments ();
+				GetFinalSegment ().AddHeight (-overGrowth);
 
-			// Check if is the final segment
-			if (segments.Count == (treeScript.segments + 1)) {
-				finishedGrowing = true;
-				currentGrowth = 0;
-				OnBranchGrowthFinished ();
-				return;
+				// Check if is the final segment
+				if (segments.Count == (treeScript.segments + 1)) {
+					finishedGrowing = true;
+					currentGrowth = 0;
+					OnBranchGrowthFinished ();
+					return;
+				}
+
+				// Not the final segment, so make a new one
+				CreateNewSegment (GetFinalSegment ().Rotation, 0f);
+				TriangulateLastTwoSegments ();
+				currentGrowth = currentGrowth % treeScript.GetDistanceBetweenSegments ();
+
+				//OnSegmentGrowth ();
 			}
-
-			// Not the final segment, so make a new one
-			CreateNewSegment (GetFinalSegment().Rotation, 0f);
-			TriangulateLastTwoSegments ();
-			currentGrowth = currentGrowth % treeScript.GetDistanceBetweenSegments ();
-
-			//OnSegmentGrowth ();
 		}
 	}
 
@@ -126,8 +123,6 @@ public class Branch{
 		Vector3 angles = Quaternion.AngleAxis (360 / treeScript.sides, rotation).eulerAngles;
 		Vector3 center = GetFinalSegment().Center + GetFinalSegment().Rotation * height;
 
-		//SpawnTestPrefab (center, Color.black, Vector3.one * 0.05f, treeScript.transform);
-
 		CreateSegment (center, rotation, angles, treeScript.initialWidth);
 	}
 
@@ -165,36 +160,38 @@ public class Branch{
 	}
 
 	void OnBranchGrowthFinished () {
-		int childrenCount = treeScript.randomTest3.GetRandom ();
-		int currentAngle = Random.Range (0, 360);
+		int childrenCount = treeScript.branchGrowthSplitChance.GetRandom ();
+		int currentAngle = 0;
 		int anglesBetweenBranches = 360 / childrenCount;
 
 		if ((partOfTheOriginalBranch && childrenCount == 1) || treeScript.currentHeight <= treeScript.minimumHeight) {
-			CreateNewBranch (0, 0, true);
+			CreateNewBranch (0, yRotation, true);
 			treeScript.currentHeight++;
 		} 
 		else {
 			for (int i = 0; i < childrenCount; i++) {
 				int angles = treeScript.angleChance.GetRandomWithCurve ();
-				CreateNewBranch (angles, currentAngle, false);
+				CreateNewBranch (0, currentAngle, false);
 				currentAngle += anglesBetweenBranches;
 			}
 		}
 	}
 
 	public void OnSegmentGrowth() {
-		if(treeScript.currentHeight > treeScript.minimumHeight) {
-			int branchesToGrow = partOfTheOriginalBranch ? treeScript.randomTest2.GetRandom () : treeScript.randomTest.GetRandom ();
+		if(treeScript.currentHeight > treeScript.minimumHeight && partOfTheOriginalBranch) {
+			int branchesToGrow = treeScript.segmentGrowthSplitChance.GetRandom();
 
 			if (branchesToGrow == 0)
 				return;
 			
-			int currentAngle = Random.Range (0, 360);
+			int currentAngle = (int)yRotation;
 			int angles = 360 / branchesToGrow;
+			Debug.Log (angles);
 			for (int i = 0; i < branchesToGrow; i++) {
-				CreateNewBranch (70, currentAngle, false);
+				CreateNewBranch (120, currentAngle, false);
 				currentAngle += angles;
 			}
+			//yRotation += 60;
 		}
 	}
 
@@ -213,7 +210,7 @@ public class Branch{
 		Vector3 rotatedPerpendicular = Quaternion.AngleAxis (yAngles, rotation) * perpendicular;
 		Vector3 actualRotation = Quaternion.AngleAxis (xAngles, rotatedPerpendicular) * rotation;
 
-		/**
+
 		GameObject obj = GameObject.Instantiate (treeScript.testPrefab2) as GameObject;
 		obj.GetComponent<TestStuff> ().Initiate (
 			GetFinalSegment ().Center,
@@ -222,7 +219,7 @@ public class Branch{
 			GetFinalSegment ().Center + rotatedPerpendicular,
 			GetFinalSegment ().Center + actualRotation
 		);
-		*/
+
 		Branch branch = new Branch (treeScript, partOfTheOriginalBranch);
 		branch.yRotation = yRotation + yAngles;
 		branch.perpendicular = rotatedPerpendicular;
