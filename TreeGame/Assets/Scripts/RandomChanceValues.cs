@@ -49,6 +49,25 @@ public class RandomChanceValues {
 		return 0;
 	}
 
+
+	public int GetRandom(System.Random random) {
+		List<RandomPoint> pointsCopy = new List<RandomPoint> (points);
+		pointsCopy.Sort ((a, b) => (
+			a.chance.CompareTo(b.chance)
+		));
+
+		int number = random.Next (0, 100);
+		float valueSoFar = 0;
+		for (int i = 0; i < pointsCopy.Count; i++) {
+			valueSoFar += pointsCopy [i].chance;
+			if (number < valueSoFar) {
+				return pointsCopy [i].value;
+			}
+		}
+		Debug.LogError ("Failed to get random value");
+		return 0;
+	}
+
 	public void TestRandomValues() {
 		Dictionary<int, int> chances = new Dictionary<int, int> ();
 		for (int i = 0; i < 10000; i++) {

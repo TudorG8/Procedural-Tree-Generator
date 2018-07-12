@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+[System.Serializable]
 public class BranchSegment {
 	TreeScript treeScript;
 	[SerializeField] Vector3 center   ; // The center of this segment
@@ -10,6 +11,7 @@ public class BranchSegment {
 	[SerializeField] int[]   colors   ; // References to the colors;
 	[SerializeField] float   width    ; // Distance from the center to the points
 	[SerializeField] float   height   ; // Distance from the previous segment
+	[SerializeField] Vector2 scale    ; // Width/Height scale based on the tree width/height
 
 	public Vector3 Center    { get { return center   ; } set { center    = value; } }
 	public Vector3 Direction { get { return direction; } set { direction = value; } }
@@ -17,69 +19,105 @@ public class BranchSegment {
 	public int[]   Colors    { get { return colors   ; } set { colors    = value; } }
 	public float   Width     { get { return width    ; } set { width     = value; } }
 	public float   Height    { get { return height   ; } set { height    = value; } }
+	public Vector2 Scale     { get { return scale    ; } set { scale     = value; } }
 
-	public BranchSegment (TreeScript treeScript, Vector3 center, Vector3 directionTop, Vector3 directionFront, float width, float angles) {
+	public BranchSegment (TreeScript treeScript, Vector3 center, Vector3 directionTop, Vector3 directionFront, Vector2 scale) {
+		this.treeScript = treeScript;
 		this.center = center;
 		this.direction = directionTop;
 		this.width = width;
-		points = new int[4];
+		this.scale = scale;
+		points = new int[treeScript.sides * 2];
 
-		Vector3 position = directionFront * (width / 2);
+		float angles = 360 / treeScript.sides;
 
-		for (int i = 0; i < 4; i++) {
-			treeScript.vertices.Add (center + position);
-			treeScript.colors  .Add (Color.white);
-			points [i] = treeScript.vertices.Count - 1;
+		Vector3 position = directionFront * (treeScript.width / 2 * scale.x);
+
+		for (int i = 0; i < treeScript.sides; i++) {
+			float colorValue = (treeScript.width * scale.x) / treeScript.width;
+
+			for(int j = 0; j < 2; j++) {
+				treeScript.meshData.verticeList.Add (center + position);
+				treeScript.meshData.uvsList    .Add (new Vector2(1 - colorValue, 0));
+				points [i * 2 + j]     = treeScript.meshData.verticeList.Count - 1;
+			}
 
 			position = UsefulMethods.RotateAroundAxis (position, directionTop, angles);
 		}
 	}
 
+	public BranchSegment(TreeScript treeScript) {
+		this.treeScript = treeScript;
+	}
 
 	public void AddHeight(float amount) {
 		height += amount;
 		center += direction * amount;
 		for (int i = 0; i < points.Length; i++) {
-			treeScript.vertices [points[i]] += direction * amount;
+			treeScript.meshData.verticeList [points[i]] += direction * amount;
 		}
 	} 
+
+	public void SetWidth(float amount) {
+		width = amount;
+		for (int i = 0; i < points.Length; i++) {
+			Vector3 direction = (treeScript.meshData.verticeList [points [i]] - center).normalized;
+			//Debug.Log (i + " " + direction);
+			treeScript.meshData.verticeList [points [i]] = center + direction * amount;
+		}
+	}
 
 	public void AddWidth(float amount) {
 		width += amount;
 		for (int i = 0; i < points.Length; i++) {
-			Vector3 direction = (treeScript.vertices [points [i]] - center).normalized;
-			treeScript.vertices [points [i]] += direction * amount;
+			Vector3 direction = (treeScript.meshData.verticeList [points [i]] - center).normalized;
+			treeScript.meshData.verticeList [points [i]] += direction * amount;
 		}
 	}
 
-	public static List<int> TriangulateSegments(BranchSegment top, BranchSegment bottom) {
-		List<int> newTriangles = new List<int> ();
-		for (int i = 0; i < bottom.Points.Length; i++) {
+	public static List<Triangle> TriangulateSegments(BranchSegment bottom, BranchSegment top) {
+		List<Triangle> newTriangles = new List<Triangle> ();
+		for (int i = 0; i < top.treeScript.sides; i++) {
+			int index1 = (i * 2 + 1) % top.Points.Length;
+			int index2 = (i * 2 + 2) % top.Points.Length;
+
 			int x1, x2, x3;
-			x1 = bottom.Points[i];
-			x2 = bottom.Points[(i + 1) % bottom.Points.Length];
-			x3 = top   .Points[i];
+			x1 = bottom.Points [index1];
+			x2 = bottom.Points [index2];
+			x3 = top   .Points [index1];
 
-			newTriangles.Add (x1);
-			newTriangles.Add (x2);
-			newTriangles.Add (x3);
+			newTriangles.Add(new Triangle(x1, x2, x3));
 
-			x1 = top   .Points[i];
-			x2 = bottom.Points[(i + 1) % bottom.Points.Length];
-			x3 = top   .Points[(i + 1) % bottom.Points.Length];
+			x1 = top   .Points[index1];
+			x2 = bottom.Points[index2];
+			x3 = top   .Points[index2];
 
-			newTriangles.Add (x1);
-			newTriangles.Add (x2);
-			newTriangles.Add (x3);
+			newTriangles.Add(new Triangle(x1, x2, x3));
 		}
-		newTriangles.Add (top.Points[0]);
-		newTriangles.Add (top.Points[1]);
-		newTriangles.Add (top.Points[2]);
-
-		newTriangles.Add (top.Points[0]);
-		newTriangles.Add (top.Points[2]);
-		newTriangles.Add (top.Points[3]);
 
 		return newTriangles;
+	}
+
+	public static MeshData TriangulateSegment(BranchSegment segment, int indexOfTheNewCenter, float height) {
+		MeshData meshData = new MeshData ();
+		List<Triangle> newTriangles = new List<Triangle> ();
+		Vector3 newCenter = segment.center + segment.direction * height;
+
+		for (int i = 0; i < segment.treeScript.sides; i++) {
+			int index1 = (i * 2 + 1) % segment.Points.Length;
+			int index2 = (i * 2 + 2) % segment.Points.Length;
+
+			int x1, x2, x3;
+			x1 = segment.Points [index1];
+			x2 = segment.Points [index2];
+			x3 = indexOfTheNewCenter;
+
+			newTriangles.Add(new Triangle(x1, x2, x3));
+		}
+
+		meshData.verticeList .Add (newCenter   );
+		meshData.triangleList.AddRange (newTriangles);
+
+		return meshData;
 	}
 }
