@@ -2,16 +2,27 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class CameraScript : MonoBehaviour {
-	public GameObject firstFocus;
-	public GameObject secondFocus;
-	public GameObject firstPos;
-	public GameObject secondPos;
-	public float percentage;
+namespace TreeGenerator {
+	/**
+	 * Simple camera script to lerp between 2 places and 2 focus points
+	 * Use Percentage to move the camera
+	 */
+	public class CameraScript : MonoBehaviour {
+		[SerializeField] GameObject firstFocus ;
+		[SerializeField] GameObject secondFocus;
+		[SerializeField] GameObject firstPos ;
+		[SerializeField] GameObject secondPos;
+		[SerializeField] float percentage;
 
-	void Update () {
-		transform.position = Vector3.Lerp (firstPos.transform.position, secondPos.transform.position, percentage);
+		public float Percentage { 
+			get { return percentage; }
+			set { percentage = Mathf.Clamp01 (value); }
+		}
 
-		transform.LookAt (Vector3.Lerp(firstFocus.transform.position, secondFocus.transform.position, percentage));
+		void Update () {
+			transform.position = Vector3.Lerp (firstPos.transform.position, secondPos.transform.position, percentage);
+
+			transform.LookAt (Vector3.Lerp(firstFocus.transform.position, secondFocus.transform.position, percentage));
+		}
 	}
 }

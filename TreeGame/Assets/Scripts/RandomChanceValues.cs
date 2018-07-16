@@ -2,85 +2,63 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-[System.Serializable]
-public class RandomChanceValues {
+namespace TreeGenerator {
 	[System.Serializable]
-	public class RandomPoint {
-		public int value;
-		public int percentage;
-		public float chance;
+	public class RandomChanceValues {
+		[System.Serializable]
+		public class RandomPoint {
+			public int value;
+			public int percentage;
+			public float chance;
 
-		public override string ToString () {
-			return string.Format ("[RandomPoint [{0}][{1}][{2}]]", value, percentage, chance);
-		}
-	}
+			public RandomPoint(int value, int percentage) {
+				this.value = value;
+				this.percentage = percentage;
+			}
 
-	public List<RandomPoint> points;
-
-	public void OnValidate() {
-		float totalValues = 0;
-		points.ForEach (delegate(RandomPoint point) {
-			totalValues += point.percentage;
-		});
-
-		if (totalValues == 0)
-			return;
-		
-		points.ForEach (delegate(RandomPoint point) {
-			point.chance = point.percentage / totalValues * 100;
-		});
-	}
-
-	public int GetRandom() {
-		List<RandomPoint> pointsCopy = new List<RandomPoint> (points);
-		pointsCopy.Sort ((a, b) => (
-			a.chance.CompareTo(b.chance)
-		));
-	
-		int random = Random.Range (0, 100);
-		float valueSoFar = 0;
-		for (int i = 0; i < pointsCopy.Count; i++) {
-			valueSoFar += pointsCopy [i].chance;
-			if (random < valueSoFar) {
-				return pointsCopy [i].value;
+			public override string ToString () {
+				return string.Format ("[RandomPoint [{0}][{1}][{2}]]", value, percentage, chance);
 			}
 		}
-		Debug.LogError ("Failed to get random value");
-		return 0;
-	}
 
+		public List<RandomPoint> points;
 
-	public int GetRandom(System.Random random) {
-		List<RandomPoint> pointsCopy = new List<RandomPoint> (points);
-		pointsCopy.Sort ((a, b) => (
-			a.chance.CompareTo(b.chance)
-		));
+		public void OnValidate() {
+			float totalValues = 0;
+			points.ForEach (delegate(RandomPoint point) {
+				totalValues += point.percentage;
+			});
 
-		int number = random.Next (0, 100);
-		float valueSoFar = 0;
-		for (int i = 0; i < pointsCopy.Count; i++) {
-			valueSoFar += pointsCopy [i].chance;
-			if (number < valueSoFar) {
-				return pointsCopy [i].value;
-			}
+			if (totalValues == 0)
+				return;
+			
+			points.ForEach (delegate(RandomPoint point) {
+				point.chance = point.percentage / totalValues * 100;
+			});
 		}
-		Debug.LogError ("Failed to get random value");
-		return 0;
-	}
 
-	public void TestRandomValues() {
-		Dictionary<int, int> chances = new Dictionary<int, int> ();
-		for (int i = 0; i < 10000; i++) {
-			int value = GetRandom ();
-			if (!chances.ContainsKey (value)) {
-				chances [value] = 1;
-			} 
-			else {
-				chances [value]++;
-			}
+		private int GetRandomValue(int min, int max, System.Random random = null) {
+			if(random == null) 
+				return Random.Range (min, max);
+			return random.Next (min, max);
 		}
-		foreach (KeyValuePair<int, int> pair in chances) {
-			Debug.Log (pair.Key + " " + pair.Value / 10000f * 100 + "%");
+
+		public int GetRandom(System.Random random = null) {
+			List<RandomPoint> pointsCopy = new List<RandomPoint> (points);
+			pointsCopy.Sort ((a, b) => (
+				a.chance.CompareTo(b.chance)
+			));
+
+			int number = GetRandomValue (0, 100, random);
+			float valueSoFar = 0;
+			for (int i = 0; i < pointsCopy.Count; i++) {
+				valueSoFar += pointsCopy [i].chance;
+				if (number < valueSoFar) {
+					return pointsCopy [i].value;
+				}
+			}
+			Debug.LogError ("Failed to get random value");
+			return 0;
 		}
 	}
 }

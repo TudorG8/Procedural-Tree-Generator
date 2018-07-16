@@ -2,11 +2,21 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class Rotate : MonoBehaviour {
-	public GameObject obj;
-	public float speed;
+namespace TreeGenerator {
+	/**
+	 * Rotate the chosen object <speed> angles per second around the y axis.
+	 */
+	public class Rotate : MonoBehaviour {
+		[SerializeField] GameObject obj;
+		[SerializeField] float speed;
 
-	void Update() {
-		obj.transform.Rotate (new Vector3 (0, speed * Time.deltaTime, 0));
+		public float Speed {
+			get { return speed; }
+			set { speed = value; }
+		}
+
+		void Update() {
+			obj.transform.Rotate (new Vector3 (0, speed * Time.deltaTime, 0));
+		}
 	}
 }

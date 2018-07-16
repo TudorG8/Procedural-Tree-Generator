@@ -1,10 +1,11 @@
-﻿using System.Collections;
+﻿#if UNITY_EDITOR
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEditor;
 
-namespace CustomPropertyDrawers {
-	[CustomPropertyDrawer(typeof(RandomChanceValues.RandomPoint))]
+namespace TreeGenerator.PropertyDrawers {
+	[CustomPropertyDrawer(typeof(TreeGenerator.RandomChanceValues.RandomPoint))]
 	public class RandomPointDrawer : PropertyDrawer {
 		public override void OnGUI(Rect position, SerializedProperty property, GUIContent label) {
 			EditorGUI.BeginProperty(position, label, property);
@@ -37,3 +38,4 @@ namespace CustomPropertyDrawers {
 		}
 	}
 }
+#endif
