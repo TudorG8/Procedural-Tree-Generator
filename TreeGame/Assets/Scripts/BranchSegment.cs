@@ -9,7 +9,8 @@ namespace TreeGenerator {
 		[SerializeField] Vector3 center   ; // The center of this segment
 		[SerializeField] Vector3 direction; // The direction the segment is pointing towards
 		[SerializeField] int[]   points   ; // References to the vertices
-		[SerializeField] int[]   colors   ; // References to the colors;
+		[SerializeField] int[]   colors   ; // References to the colors
+		[SerializeField] Vector3[] pointDirections;
 		[SerializeField] float   width    ; // Distance from the center to the points
 		[SerializeField] float   height   ; // Distance from the previous segment
 		[SerializeField] Vector2 scale    ; // Width/Height scale based on the tree width/height
@@ -28,6 +29,7 @@ namespace TreeGenerator {
 			this.direction = directionTop;
 			this.scale = scale;
 			points = new int[treeScript.sides * 2];
+			pointDirections = new int[treeScript.sides * 2];
 
 			float angles = 360 / treeScript.sides;
 
@@ -40,6 +42,7 @@ namespace TreeGenerator {
 					treeScript.meshData.verticeList.Add (center + position);
 					treeScript.meshData.uvsList    .Add (new Vector2(1 - colorValue, 0));
 					points [i * 2 + j]     = treeScript.meshData.verticeList.Count - 1;
+					pointDirections [i * 2 + j] = (center + position).normalized;
 				}
 
 				position = UsefulMethods.RotateAroundAxis (position, directionTop, angles);
@@ -61,9 +64,7 @@ namespace TreeGenerator {
 		public void SetWidth(float amount) {
 			width = amount;
 			for (int i = 0; i < points.Length; i++) {
-				Vector3 direction = (treeScript.meshData.verticeList [points [i]] - center).normalized;
-				//Debug.Log (i + " " + direction);
-				treeScript.meshData.verticeList [points [i]] = center + direction * amount;
+				treeScript.meshData.verticeList [points [i]] = center + pointDirections[i] * amount;
 			}
 		}
 

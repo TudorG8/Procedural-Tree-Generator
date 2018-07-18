@@ -9,34 +9,50 @@ namespace TreeGenerator {
 		[SerializeField] List<MeshFilter> meshFilters;
 		[SerializeField] int verticeForChange = 64000;
 		[SerializeField] MeshRenderer meshRenderer;
-		[SerializeField] public GameObject testPrefab ;
-		[SerializeField] public GameObject testPrefab2;
-		[SerializeField] public GameObject filterParent;
-		[SerializeField] public GameObject recycleParent;
-		public Material meshMaterial;
+		[SerializeField] GameObject testPrefab ;
+		[SerializeField] GameObject filterParent;
+		[SerializeField] GameObject recycleParent;
+		[SerializeField] Material material;
 
 		// Game Settings
-		[SerializeField] public int   verticeCount      ;
-		[SerializeField] public bool  automatic    ; // Tick this to allow the tree to grow automatically
-		[SerializeField] public int   sides        ; // How many sides the branches will have
-		public int seed;
-		[SerializeField] public int   minimumHeight        ; // How many sides the branches will have
-		[SerializeField] public RandomChanceValues childrenChance;
-		[SerializeField] public MinMaxInt angleChance;
-		[SerializeField] public MinMaxFloat scaleChance;
-		[SerializeField] public Gradient colorGradient;
-		[SerializeField] public GameObject leaf;
+		[SerializeField] int verticeCount;
+		[SerializeField] int sides; // How many sides the branches will have
+		[SerializeField] int seed;
+		[SerializeField] float width ;
+		[SerializeField] float height;
+		[SerializeField] float growth = 1; 
+		[SerializeField] int minimumHeight; // How many sides the branches will have
+		[SerializeField] RandomChanceValues childrenChance;
+		[SerializeField] MinMaxInt angleChance;
+		[SerializeField] MinMaxFloat scaleChance;
+		[SerializeField] Gradient colorGradient;
 
-		public System.Random random;
+		[SerializeField] System.Random random;
+		[SerializeField] MeshData meshData;
 
-		public MeshData meshData;
 
-		public float stageToSetTo;
-		public int totalStages;
-		// Tree Settings
-		public float width ;
-		public float height;
-		public float growth = 1; 
+		[SerializeField] float stageToSetTo;
+		[SerializeField] int totalStages;
+
+		public int Sides {
+			get { return sides; }
+		}
+
+		public float Width {
+			get { return width; }
+		}
+
+		public float Height {
+			get { return height; }
+		}
+
+		public RandomChanceValues ChildrenChance {
+			get { return childrenChance; }
+		}
+
+		public MinMaxInt AngleChance {
+			get { return angleChance; }
+		}
 
 		Branch rootBranch;
 
@@ -48,6 +64,10 @@ namespace TreeGenerator {
 			seed = Random.Range (0, 10000);
 
 			Generate ();
+		}
+
+		public void GetCurrentGrowthPercentage() {
+			
 		}
 			
 		public void Generate() {
@@ -233,7 +253,7 @@ namespace TreeGenerator {
 				meshFilters.Add(filterObj.GetComponent<MeshFilter> ());
 				meshFilters [i].sharedMesh = newMeshDatas[i].ToMesh ();
 				MeshRenderer renderer = filterObj.GetComponent<MeshRenderer> ();
-				Material material = new Material (meshMaterial);
+				Material material = new Material (material);
 				material.mainTexture = textureGenerator.GenerateTexture (textureGenerator.GenerateColorPallete (colorGradient));
 				renderer.sharedMaterial = material;
 			}

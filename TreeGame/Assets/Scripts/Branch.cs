@@ -15,6 +15,7 @@ namespace TreeGenerator {
 		[SerializeField] Vector2 scale; // Current scale compared to the original width and height
 		[SerializeField] int level; // The depth of this branch, or in other words, how many parents there are to this branch
 		[SerializeField] bool end; // A flag that shows whether a branch finished growing or not
+		[SerializeField] int filterIndex;
 
 		public TreeScript           treeScript; // The tree script holds settings required to calculate branch growth
 		public List<BranchSegment>  segments  ; // Segments are used to hold vertice references
@@ -70,7 +71,8 @@ namespace TreeGenerator {
 			Vector3 newDirectionFront, 
 			Vector2 scaleOld,
 			Vector2 scaleNew,
-			int level
+			int level,
+			float growthPercentage
 		) {
 			Vector3 newCenter = center + newDirectionTop * treeScript.height * scaleOld.y;
 
