@@ -27,16 +27,16 @@ namespace TreeGenerator {
 		void Start() {
 			treeScript.Generate ();
 
-			treeScript.width = UsefulMethods.GetValueBetweenMinMax (widthSlider.value, 0.5f, 4);
-			treeScript.height = UsefulMethods.GetValueBetweenMinMax  (heightSlider.value, 1, 6);
-			treeScript.sides = (int)sidesSlider.value;
+			treeScript.Width = UsefulMethods.GetValueBetweenMinMax (widthSlider.value, 0.5f, 4);
+			treeScript.Height = UsefulMethods.GetValueBetweenMinMax  (heightSlider.value, 1, 6);
+			treeScript.Sides = (int)sidesSlider.value;
 			rotateScript.Speed = UsefulMethods.GetValueBetweenMinMax  (speedSlider.value, 0, 80);
 			cameraScript.Percentage = cameraSlider.value;
-			treeScript.minimumHeight = (int)UsefulMethods.GetValueBetweenMinMax  (minimumHeightSlider.value, 1, 4);
-			treeScript.angleChance.Min = (int)UsefulMethods.GetValueBetweenMinMax  (angleSlider.CurrentMin, 5, 45);
-			treeScript.angleChance.Max = (int)UsefulMethods.GetValueBetweenMinMax  (angleSlider.CurrentMax, 5, 45);
-			treeScript.scaleChance.Min = UsefulMethods.GetValueBetweenMinMax  (percentageSlider.CurrentMin, 0.35f, 0.90f);
-			treeScript.scaleChance.Max = UsefulMethods.GetValueBetweenMinMax  (percentageSlider.CurrentMax, 0.35f, 0.90f);
+			treeScript.MinimumHeight = (int)UsefulMethods.GetValueBetweenMinMax  (minimumHeightSlider.value, 1, 4);
+			treeScript.AngleChance.Min = (int)UsefulMethods.GetValueBetweenMinMax  (angleSlider.CurrentMin, 5, 45);
+			treeScript.AngleChance.Max = (int)UsefulMethods.GetValueBetweenMinMax  (angleSlider.CurrentMax, 5, 45);
+			treeScript.ScaleChance.Min = UsefulMethods.GetValueBetweenMinMax  (percentageSlider.CurrentMin, 0.35f, 0.90f);
+			treeScript.ScaleChance.Max = UsefulMethods.GetValueBetweenMinMax  (percentageSlider.CurrentMax, 0.35f, 0.90f);
 
 			treeScript.Generate ();
 			SetLeafColor ();
@@ -57,7 +57,7 @@ namespace TreeGenerator {
 			if (locked) return;
 			else locked = true;
 
-			treeScript.width = UsefulMethods.GetValueBetweenMinMax (percentage, 0.5f, 4);
+			treeScript.Width = UsefulMethods.GetValueBetweenMinMax (percentage, 0.5f, 4);
 			treeScript.Generate ();
 
 			locked = false;
@@ -67,7 +67,7 @@ namespace TreeGenerator {
 			if (locked) return;
 			else locked = true;
 
-			treeScript.height = UsefulMethods.GetValueBetweenMinMax  (percentage, 1, 6);
+			treeScript.Height = UsefulMethods.GetValueBetweenMinMax  (percentage, 1, 6);
 			treeScript.Generate ();
 
 			locked = false;
@@ -77,7 +77,7 @@ namespace TreeGenerator {
 			if (locked) return;
 			else locked = true;
 
-			treeScript.sides = (int)percentage;
+			treeScript.Sides = (int)percentage;
 			treeScript.Generate ();
 
 			locked = false;
@@ -105,7 +105,7 @@ namespace TreeGenerator {
 			if (locked) return;
 			else locked = true;
 
-			treeScript.minimumHeight = (int)UsefulMethods.GetValueBetweenMinMax  (percentage, 1, 4);
+			treeScript.MinimumHeight = (int)UsefulMethods.GetValueBetweenMinMax  (percentage, 1, 4);
 			treeScript.Generate ();
 
 			locked = false;
@@ -115,8 +115,8 @@ namespace TreeGenerator {
 			if (locked) return;
 			else locked = true;
 
-			treeScript.angleChance.Min = (int)UsefulMethods.GetValueBetweenMinMax  (angleSlider.CurrentMin, 5, 45);
-			treeScript.angleChance.Max = (int)UsefulMethods.GetValueBetweenMinMax  (angleSlider.CurrentMax, 5, 45);
+			treeScript.AngleChance.Min = (int)UsefulMethods.GetValueBetweenMinMax  (angleSlider.CurrentMin, 5, 45);
+			treeScript.AngleChance.Max = (int)UsefulMethods.GetValueBetweenMinMax  (angleSlider.CurrentMax, 5, 45);
 			treeScript.Generate ();
 
 			locked = false;
@@ -126,8 +126,8 @@ namespace TreeGenerator {
 			if (locked) return;
 			else locked = true;
 
-			treeScript.scaleChance.Min = UsefulMethods.GetValueBetweenMinMax  (percentageSlider.CurrentMin, 0.35f, 0.90f);
-			treeScript.scaleChance.Max = UsefulMethods.GetValueBetweenMinMax  (percentageSlider.CurrentMax, 0.35f, 0.90f);
+			treeScript.ScaleChance.Min = UsefulMethods.GetValueBetweenMinMax  (percentageSlider.CurrentMin, 0.35f, 0.90f);
+			treeScript.ScaleChance.Max = UsefulMethods.GetValueBetweenMinMax  (percentageSlider.CurrentMax, 0.35f, 0.90f);
 			treeScript.Generate ();
 
 			locked = false;
@@ -142,8 +142,8 @@ namespace TreeGenerator {
 				int percentage =(int)UsefulMethods.GetValueBetweenMinMax  (childrenChanceSliders[i].value, 0, 100);
 				randomPoints.Add(new RandomChanceValues.RandomPoint(i + 1, percentage));
 			}
-			treeScript.childrenChance.points = randomPoints;
-			treeScript.childrenChance.OnValidate ();
+			treeScript.ChildrenChance.points = randomPoints;
+			treeScript.ChildrenChance.OnValidate ();
 			treeScript.Generate ();
 
 			locked = false;
@@ -153,10 +153,10 @@ namespace TreeGenerator {
 			if (locked) return;
 			else locked = true;
 
-			GradientColorKey[] gCKeys = treeScript.colorGradient.colorKeys;
-			GradientAlphaKey[] gAKeys = treeScript.colorGradient.alphaKeys;
+			GradientColorKey[] gCKeys = treeScript.ColorGradient.colorKeys;
+			GradientAlphaKey[] gAKeys = treeScript.ColorGradient.alphaKeys;
 			gCKeys [2].color = leafColor.ColorController.SelectedColor;
-			treeScript.colorGradient.SetKeys (gCKeys, gAKeys);
+			treeScript.ColorGradient.SetKeys (gCKeys, gAKeys);
 			treeScript.Generate ();
 
 			locked = false;
@@ -166,11 +166,11 @@ namespace TreeGenerator {
 			if (locked) return;
 			else locked = true;
 
-			GradientColorKey[] gCKeys = treeScript.colorGradient.colorKeys;
-			GradientAlphaKey[] gAKeys = treeScript.colorGradient.alphaKeys;
+			GradientColorKey[] gCKeys = treeScript.ColorGradient.colorKeys;
+			GradientAlphaKey[] gAKeys = treeScript.ColorGradient.alphaKeys;
 			gCKeys [0].color = branchColor.ColorController.SelectedColor;
 			gCKeys [1].color = branchColor.ColorController.SelectedColor;
-			treeScript.colorGradient.SetKeys (gCKeys, gAKeys);
+			treeScript.ColorGradient.SetKeys (gCKeys, gAKeys);
 			treeScript.Generate ();
 
 			locked = false;

@@ -12,7 +12,7 @@ namespace TreeGenerator {
 		[SerializeField] GameObject testPrefab ;
 		[SerializeField] GameObject filterParent;
 		[SerializeField] GameObject recycleParent;
-		[SerializeField] Material material;
+		[SerializeField] Material materialToUse;
 
 		// Game Settings
 		[SerializeField] int verticeCount;
@@ -20,30 +20,38 @@ namespace TreeGenerator {
 		[SerializeField] int seed;
 		[SerializeField] float width ;
 		[SerializeField] float height;
-		[SerializeField] float growth = 1; 
 		[SerializeField] int minimumHeight; // How many sides the branches will have
 		[SerializeField] RandomChanceValues childrenChance;
 		[SerializeField] MinMaxInt angleChance;
 		[SerializeField] MinMaxFloat scaleChance;
 		[SerializeField] Gradient colorGradient;
 
-		[SerializeField] System.Random random;
-		[SerializeField] MeshData meshData;
+		[SerializeField] System.Random randomData;
+		[SerializeField] List<MeshData> meshDatas; // The generated mesh data, split so that the vertice limit is under the cap
 
 
-		[SerializeField] float stageToSetTo;
+		[SerializeField] public float stageToSetTo;
 		[SerializeField] int totalStages;
+		[SerializeField] int estimatedVerticesPerNewBranch;
 
 		public int Sides {
 			get { return sides; }
+			set { sides = value; }
 		}
 
 		public float Width {
 			get { return width; }
+			set { width = value; }
 		}
 
 		public float Height {
 			get { return height; }
+			set { height = value; }
+		}
+
+		public int MinimumHeight {
+			get { return minimumHeight; }
+			set { minimumHeight = value; }
 		}
 
 		public RandomChanceValues ChildrenChance {
@@ -52,6 +60,30 @@ namespace TreeGenerator {
 
 		public MinMaxInt AngleChance {
 			get { return angleChance; }
+		}
+
+		public MinMaxFloat ScaleChance {
+			get { return scaleChance; }
+		}
+
+		public System.Random RandomData {
+			get { return randomData; }
+		}
+
+		public List<MeshData> MeshData {
+			get { return meshDatas; }
+		}
+
+		public Gradient ColorGradient {
+			get { return colorGradient; }
+		}
+
+		public MeshData CurrentMeshData {
+			get { return meshDatas [meshDatas.Count - 1]; }
+		}
+
+		public int EstimatedVerticesPerNewBranch {
+			get { return estimatedVerticesPerNewBranch; }
 		}
 
 		Branch rootBranch;
@@ -66,16 +98,31 @@ namespace TreeGenerator {
 			Generate ();
 		}
 
-		public void GetCurrentGrowthPercentage() {
-			
+		public bool CheckForNewFilter(int newVerticeCount) {
+			if (meshDatas [meshDatas.Count - 1].verticeList.Count + estimatedVerticesPerNewBranch > verticeCount) {
+				if (meshDatas.Count > meshFilters.Count) {
+					GameObject filterObj = Instantiate (testPrefab) as GameObject;
+					filterObj.transform.SetParent (filterParent.transform, false);
+					meshFilters.Add(filterObj.GetComponent<MeshFilter> ());
+					MeshRenderer renderer = filterObj.GetComponent<MeshRenderer> ();
+					Material material = new Material (materialToUse);
+					material.mainTexture = textureGenerator.GenerateTexture (textureGenerator.GenerateColorPallete (colorGradient));
+					renderer.sharedMaterial = material;
+				}
+				return true;
+			}
+			return false;
 		}
 			
 		public void Generate() {
-			random = new System.Random (seed);
+			estimatedVerticesPerNewBranch = sides * 2 * 3; // Sides * flat shading * number of segments
+				
+			randomData = new System.Random (seed);
 
-			this.meshData = new MeshData ();
+			meshDatas = new List<MeshData> ();
 
-			rootBranch = Branch.CreateNewBranch (this, new Vector3 (), Vector3.up, Vector3.right);
+			rootBranch = Branch.CreateNewBranch (this, new Vector3 (), Vector3.up, Vector3.right, 1f);
+
 			List<Branch> currentSet = new List<Branch> ();
 			currentSet.Add (rootBranch);
 
@@ -83,179 +130,95 @@ namespace TreeGenerator {
 			while (currentSet.Count != 0) {
 				List<Branch> newSet = new List<Branch> ();
 				foreach (Branch branch in currentSet) {
-					newSet.AddRange (branch.GenerateChildren (random));
+					newSet.AddRange (branch.GenerateChildren (randomData, 1f));
 				}
 				currentSet = newSet;
 
 				totalStages++;
 			}
 
-			SetToStage (growth);
+			SetToPercentage (1f);
+		}
+
+		public void SetToPercentage(float percentage) {
+			SetToStage (percentage * totalStages);
 		}
 
 		public void SetToStage(float stage) {
-			growth = stage;
-			stage = stage * totalStages;
-			List<Branch> currentSet = new List<Branch> ();
-			currentSet.Add (rootBranch);
-
-			List<MeshData> newMeshDatas = new List<MeshData> ();
-			newMeshDatas.Add (new MeshData ());
-
 			float growthPercentage = stage / totalStages;
-			int stageInt = (int) stage;
-			float remainder = stage - stageInt;
 			int stagesCreated = 0;
-			List<List<Vector3>> newVertices = new List<List<Vector3>> ();
-			List<List<Vector2>> newUvs      = new List<List<Vector2>> ();
-			List<BranchSegment> currentSegments  = new List<BranchSegment> ();
-			List<BranchSegment> previousSegments = new List<BranchSegment> ();
-			List<BranchSegment> segmentsForEnd   = new List<BranchSegment> ();
-			List<int> segmentsForEndIndex = new List<int> ();
 			int currentMeshDataIndex = 0;
-			int offset = 0;
+			List<Branch> currentSet = new List<Branch> (); // Holds the current branches. Children of branches get added as they are processed.
+			List<Branch> lastSetOfBranches = new List<Branch> (); // Holds the latest processed branches. Resets when the currentMeshDataIndex changes.
+			List<BranchSegment> segmentsToTriangulize = new List<BranchSegment> (); // Holds all segments that must be triangulized.
+			List<MeshData> newMeshDatas = new List<MeshData> (); // Holds the new mesh datas
 
-			while (currentSet.Count != 0 && stagesCreated < stageInt) {
-				List<Branch> newSet = new List<Branch> ();
-
+			currentSet.Add (rootBranch);
+			newMeshDatas.Add (new MeshData ());
+			while (currentSet.Count != 0 && stagesCreated < (int)stage) {
 				foreach(Branch branch in currentSet) {
-					
-					if (newMeshDatas [currentMeshDataIndex].verticeList.Count > verticeForChange) {
-						offset += newMeshDatas [currentMeshDataIndex].verticeList.Count;
-						currentMeshDataIndex++;
+					// Once this happens, we know that we can include a whole mesh filter without checking what to include
+					if (branch.FilterIndex > currentMeshDataIndex) {
+						newMeshDatas [currentMeshDataIndex] = meshDatas [currentMeshDataIndex];
 						newMeshDatas.Add (new MeshData ());
+						currentMeshDataIndex++;
+						lastSetOfBranches.Clear ();
 					}
 
-					newSet.AddRange (branch.children); 
+					lastSetOfBranches.Add (branch);
+					currentSet.AddRange (branch.children); 
 
-					// Need to calculate how many segments to include
-					int segmentsToInclude = 
-						(stagesCreated == (stageInt - 1)) ?
-						(int)Mathf.Clamp (branch.segments.Count * remainder, 1f, branch.segments.Count) : 
-						branch.segments.Count;
+					// Found a segment that needs to be triangulized
+					if (stagesCreated == ((int)stage - 1) && branch.children.Count != 0) {
+						BranchSegment previousSegment = branch.segments [branch.segments.Count - 1];
+						BranchSegment currentSegment  = branch.segments [branch.segments.Count];
 
-					for(int i = 0; i < segmentsToInclude; i++) {
-						BranchSegment segment = branch.segments [i];
+						currentSegment.SetWidth ((width / 2) * growthPercentage * currentSegment.Scale.x);
 
-						segment.SetWidth (segment.Scale.x * (width / 2) * growthPercentage);
-
-						foreach (int point in segment.Points) {
-							newMeshDatas[currentMeshDataIndex].verticeList.Add (meshData.verticeList [point]);
-							newMeshDatas[currentMeshDataIndex].uvsList    .Add (meshData.uvsList     [point]);
-						}
-
-						if(i != branch.segments.Count - 1 && segmentsToInclude > 1) {
-							for (int j = 0; j < branch.triangles[i].Count; j++) {
-								newMeshDatas[currentMeshDataIndex].triangleList.Add(branch.triangles [i][j].SubtractAndMakeNewTriangle(offset));
-							}
-						}
-					}
-
-					if(stagesCreated == (stageInt - 1)) {
-						BranchSegment lastSegment    = branch.segments[segmentsToInclude - 1];
-						BranchSegment currentSegment = branch.segments[segmentsToInclude    ];
-						float distance = Vector3.Distance (currentSegment.Center, lastSegment.Center);
-
-						BranchSegment tempSegment = new BranchSegment (this);
-						int[] indexes = new int[lastSegment.Points.Length];
-						for (int i = 0; i < lastSegment.Points.Length; i++) {
-							indexes[i] = newMeshDatas[currentMeshDataIndex].verticeList.Count - 1 - (lastSegment.Points.Length - 1 - i);
-						}
-						tempSegment.Points = indexes;
-
-						BranchSegment tempSegment2 = new BranchSegment (this);
-						tempSegment2.Direction = currentSegment.Direction;
-						tempSegment2.Center = currentSegment.Center - currentSegment.Direction * distance * (1 - remainder);
-
-						newVertices.Add (new List<Vector3> ());
-						newUvs     .Add (new List<Vector2> ());
-
-						for (int i = 0; i < currentSegment.Points.Length; i++) {
-							Vector3 vertex = meshData.verticeList [currentSegment.Points [i]];
-							Vector3 direction = (vertex - currentSegment.Center).normalized;
-							vertex = currentSegment.Center + direction  * (width / 2) * growthPercentage * currentSegment.Scale.x;
-
-							vertex -= currentSegment.Direction * distance * (1 - remainder);
-
-							newVertices[newVertices.Count - 1].Add (vertex);
-							newUvs     [newUvs     .Count - 1].Add (meshData.uvsList [currentSegment.Points [i]]);
-						}
-
-						previousSegments.Add (tempSegment);
-						currentSegments.Add (tempSegment2);
-					}
-					else if (branch.children.Count == 0 && false) {
-						segmentsForEnd.Add (branch.segments [branch.segments.Count - 1]);
-						segmentsForEndIndex.Add (currentMeshDataIndex);
-					}
+						segmentsToTriangulize.Add (currentSegment);
+					} 	
 				}
-
-				currentSet = newSet;
-
 				stagesCreated++;
 			}
 
-			// Modify the last branch to match the given percentage
+			// Add the last set of branches. We are assured at this point that there will be less than <verticeCount> points
+			for (int i = 0; i < lastSetOfBranches.Count; i++) {
+				Branch branch = lastSetOfBranches [i];
+				for (int j = 0; j < branch.segments.Count; j++) {
+					BranchSegment segment = branch.segments [j];
 
-			if (newVertices.Count != 0) {
-				for(int i = 0; i < newVertices.Count; i++) {
-					List<Vector3> vertexSubList  = newVertices [i];
-					List<Vector2> uvSubList      = newUvs      [i];
-					BranchSegment currentSegment = currentSegments  [i];
-					BranchSegment lastSegment    = previousSegments [i];
-
-					int[] verticeIndexes = new int[vertexSubList.Count];
-					for(int j = 0; j < vertexSubList.Count; j++)  {
-						newMeshDatas[currentMeshDataIndex].verticeList.Add (vertexSubList [j]);
-						newMeshDatas[currentMeshDataIndex].uvsList    .Add (uvSubList     [j]);
-						verticeIndexes [j] = newMeshDatas[currentMeshDataIndex].verticeList.Count - 1;
+					for (int h = 0; h < segment.Points.Length; h++) {
+						newMeshDatas[currentMeshDataIndex].verticeList.Add(meshDatas[currentMeshDataIndex].verticeList[segment.Points[h]]);
+						newMeshDatas[currentMeshDataIndex].uvsList    .Add(meshDatas[currentMeshDataIndex].uvsList    [segment.Points[h]]);
 					}
-					BranchSegment newSegment = new BranchSegment (this);
-					newSegment.Points    = verticeIndexes;
-					newSegment.Center    = currentSegment.Center;
-					newSegment.Direction = currentSegment.Direction;
-
-					List<Triangle> newTriangles = BranchSegment.TriangulateSegments (lastSegment, newSegment);
-					newMeshDatas[currentMeshDataIndex].triangleList.AddRange (newTriangles);
-
-					segmentsForEnd.Add (newSegment);
-					segmentsForEndIndex.Add (currentMeshDataIndex);
-				}
+					// Triangles are between 2 segments and as such will be 1 less set than segments
+					if (j != branch.segments.Count - 1) {
+						newMeshDatas [currentMeshDataIndex].triangleList.AddRange (branch.triangles [j]);
+					}
+				}	
 			}
 
+			/*
 			// Triangulate the end of all branches
+			int verticesPerNewSegment = sides * 2;
+			for (int i = 0; i < segmentsToTriangulize.Count; i++) {
+				Vector3 newCenter = segmentsToTriangulize [i].Center + segmentsToTriangulize [i].Direction * 0.1f;
+				BranchSegment endSegment = new BranchSegment (this, newCenter, segmentsToTriangulize [i].Direction, segmentsToTriangulize[i].Branch.DirectionFront, Vector2.one * 0.1f);
+				List<Triangle> newTriangles = BranchSegment.TriangulateSegments (segmentsToTriangulize [i], endSegment);
 
-			//Debug.Log ("hm" + currentMeshDataIndex + " " + segmentsForEnd.Count);
-			for (int i = 0; i < segmentsForEnd.Count; i++) {
-				MeshData endOfBranch = BranchSegment.TriangulateSegment (newMeshDatas[currentMeshDataIndex], newMeshDatas[segmentsForEndIndex[i]], segmentsForEnd[i], 0.1f, 0);
-
-				if (newMeshDatas [currentMeshDataIndex].verticeList.Count > verticeForChange) {
-					Debug.Log ("yes");
-					offset += newMeshDatas [currentMeshDataIndex].verticeList.Count;
+				if (CheckForNewFilter (estimatedVerticesPerNewBranch)) {
 					currentMeshDataIndex++;
-					newMeshDatas.Add (new MeshData ());
 				}
 			}
+			*/
 
-			// Delete the current mesh filters
-			while(filterParent.transform.childCount != 0) {
+			// Delete the filters that we don't need
+			while(filterParent.transform.childCount > meshDatas.Count) {
 				filterParent.transform.GetChild(0).SetParent (recycleParent.transform);
 			}
 
-			meshFilters.Clear ();
-			// Convert the meshDatas to meshFilters
-
-			for (int i = 0; i < newMeshDatas.Count; i++) {
-				GameObject filterObj = Instantiate (testPrefab) as GameObject;
-				filterObj.transform.SetParent (filterParent.transform, false);
-				//filterObj.transform.localPosition = new Vector3 ();
-
-				meshFilters.Add(filterObj.GetComponent<MeshFilter> ());
-				meshFilters [i].sharedMesh = newMeshDatas[i].ToMesh ();
-				MeshRenderer renderer = filterObj.GetComponent<MeshRenderer> ();
-				Material material = new Material (material);
-				material.mainTexture = textureGenerator.GenerateTexture (textureGenerator.GenerateColorPallete (colorGradient));
-				renderer.sharedMaterial = material;
+			for (int i = 0; i < meshDatas.Count; i++) {
+				meshFilters [i].sharedMesh = meshDatas [i].ToMesh ();
 			}
 		}
 	}

@@ -6,6 +6,7 @@ namespace TreeGenerator {
 	[System.Serializable]
 	public class BranchSegment {
 		TreeScript treeScript;
+		Branch branch;
 		[SerializeField] Vector3 center   ; // The center of this segment
 		[SerializeField] Vector3 direction; // The direction the segment is pointing towards
 		[SerializeField] int[]   points   ; // References to the vertices
@@ -23,25 +24,27 @@ namespace TreeGenerator {
 		public float   Height    { get { return height   ; } set { height    = value; } }
 		public Vector2 Scale     { get { return scale    ; } set { scale     = value; } }
 
+		public Branch Branch     { get { return branch    ; } }
+
 		public BranchSegment (TreeScript treeScript, Vector3 center, Vector3 directionTop, Vector3 directionFront, Vector2 scale) {
 			this.treeScript = treeScript;
 			this.center = center;
 			this.direction = directionTop;
 			this.scale = scale;
-			points = new int[treeScript.sides * 2];
-			pointDirections = new int[treeScript.sides * 2];
+			points = new int[treeScript.Sides * 2];
+			pointDirections = new Vector3[treeScript.Sides * 2];
 
-			float angles = 360 / treeScript.sides;
+			float angles = 360 / treeScript.Sides;
 
-			Vector3 position = directionFront * (treeScript.width / 2 * scale.x);
+			Vector3 position = directionFront * (treeScript.Width / 2 * scale.x);
 
-			for (int i = 0; i < treeScript.sides; i++) {
-				float colorValue = (treeScript.width * scale.x) / treeScript.width;
+			for (int i = 0; i < treeScript.Sides; i++) {
+				float colorValue = (treeScript.Width * scale.x) / treeScript.Width;
 
 				for(int j = 0; j < 2; j++) {
-					treeScript.meshData.verticeList.Add (center + position);
-					treeScript.meshData.uvsList    .Add (new Vector2(1 - colorValue, 0));
-					points [i * 2 + j]     = treeScript.meshData.verticeList.Count - 1;
+					treeScript.MeshData[branch.FilterIndex].verticeList.Add (center + position);
+					treeScript.MeshData[branch.FilterIndex].uvsList    .Add (new Vector2(1 - colorValue, 0));
+					points [i * 2 + j] = treeScript.MeshData[branch.FilterIndex].verticeList.Count - 1;
 					pointDirections [i * 2 + j] = (center + position).normalized;
 				}
 
@@ -57,28 +60,27 @@ namespace TreeGenerator {
 			height += amount;
 			center += direction * amount;
 			for (int i = 0; i < points.Length; i++) {
-				treeScript.meshData.verticeList [points[i]] += direction * amount;
+				treeScript.MeshData[branch.FilterIndex].verticeList [points[i]] += direction * amount;
 			}
 		} 
 
 		public void SetWidth(float amount) {
 			width = amount;
 			for (int i = 0; i < points.Length; i++) {
-				treeScript.meshData.verticeList [points [i]] = center + pointDirections[i] * amount;
+				treeScript.MeshData[branch.FilterIndex].verticeList [points [i]] = center + pointDirections[i] * amount;
 			}
 		}
 
 		public void AddWidth(float amount) {
 			width += amount;
 			for (int i = 0; i < points.Length; i++) {
-				Vector3 direction = (treeScript.meshData.verticeList [points [i]] - center).normalized;
-				treeScript.meshData.verticeList [points [i]] += direction * amount;
+				treeScript.MeshData[branch.FilterIndex].verticeList [points [i]] += pointDirections[i] * amount;
 			}
 		}
 
 		public static List<Triangle> TriangulateSegments(BranchSegment bottom, BranchSegment top) {
 			List<Triangle> newTriangles = new List<Triangle> ();
-			for (int i = 0; i < top.treeScript.sides; i++) {
+			for (int i = 0; i < top.treeScript.Sides; i++) {
 				int index1 = (i * 2 + 1) % top.Points.Length;
 				int index2 = (i * 2 + 2) % top.Points.Length;
 
@@ -103,7 +105,7 @@ namespace TreeGenerator {
 			MeshData meshData = new MeshData ();
 			Vector3 newCenter = segment.center + segment.direction * height;
 
-			for (int i = 0; i < segment.treeScript.sides; i++) {
+			for (int i = 0; i < segment.treeScript.Sides; i++) {
 				int index1 = (i * 2 + 1) % segment.Points.Length;
 				int index2 = (i * 2 + 2) % segment.Points.Length;
 

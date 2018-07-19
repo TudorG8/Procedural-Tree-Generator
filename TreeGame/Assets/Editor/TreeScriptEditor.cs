@@ -16,7 +16,7 @@ namespace TreeGenerator {
 				script.Randomize ();
 			}
 			if (GUILayout.Button ("Set To Stage")) {
-				script.SetToStage (script.stageToSetTo);
+				script.SetToPercentage (script.stageToSetTo);
 			}
 		}
 	}
