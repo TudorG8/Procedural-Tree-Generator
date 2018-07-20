@@ -84,10 +84,11 @@ namespace TreeGenerator {
 			Vector3 newCenter = center + newDirectionTop * treeScript.Height * scaleOld.y;
 
 			Branch newBranch = new Branch (treeScript, newDirectionTop, newDirectionFront);
+			newBranch.filterIndex = 0;
 			newBranch.level = level;
 
-			BranchSegment firstSegment  = new BranchSegment (treeScript, center   , directionTop   , directionFront   , scaleOld);
-			BranchSegment secondSegment = new BranchSegment (treeScript, newCenter, newDirectionTop, newDirectionFront, scaleNew);
+			BranchSegment firstSegment  = new BranchSegment (treeScript, newBranch, center   , directionTop   , directionFront   , scaleOld);
+			BranchSegment secondSegment = new BranchSegment (treeScript, newBranch, newCenter, newDirectionTop, newDirectionFront, scaleNew);
 
 			List<Triangle> newTriangles = BranchSegment.TriangulateSegments (firstSegment, secondSegment);
 
@@ -137,12 +138,14 @@ namespace TreeGenerator {
 					// End of the branch, generate a new segment to close it off
 					if (newScale.x < 0.1) { 
 						child.end = true; 
-						Vector3 newCenter = segments [segments.Count - 1].Center + segments [segments.Count - 1].Direction * 0.1f;
-						BranchSegment endSegment = new BranchSegment (treeScript, newCenter, segments [segments.Count - 1].Direction, directionFront, Vector2.one * 0.1f);
-						List<Triangle> newTriangles = BranchSegment.TriangulateSegments (segments [segments.Count - 1], endSegment);
-						triangles.Add (newTriangles);
-						segments.Add (endSegment);
-						treeScript.CurrentMeshData.triangleList.AddRange (newTriangles);
+						if (false) {
+							Vector3 newCenter = segments [segments.Count - 1].Center + segments [segments.Count - 1].Direction * 0.1f;
+							BranchSegment endSegment = new BranchSegment (treeScript, child, newCenter, segments [segments.Count - 1].Direction, directionFront, Vector2.one * 0.1f);
+							List<Triangle> newTriangles = BranchSegment.TriangulateSegments (segments [segments.Count - 1], endSegment);
+							triangles.Add (newTriangles);
+							segments.Add (endSegment);
+							treeScript.CurrentMeshData.triangleList.AddRange (newTriangles);
+						}
 					} 
 
 					children.Add (child);

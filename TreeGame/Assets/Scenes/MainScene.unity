@@ -3046,7 +3046,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: -261, y: -0.000032467266}
+  m_AnchoredPosition: {x: -261, y: -0.000049002338}
   m_SizeDelta: {x: 522.00006, y: 0}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &832344489
@@ -4378,6 +4378,11 @@ Prefab:
       propertyPath: recycleParent
       value: 
       objectReference: {fileID: 2061568782}
+    - target: {fileID: 114378206055988308, guid: 0623b7a2ae9026345bf10526a84d66b3,
+        type: 2}
+      propertyPath: materialToUse
+      value: 
+      objectReference: {fileID: 2100000, guid: de3b70d664b9cc64fb639373d9e97b6c, type: 2}
     m_RemovedComponents: []
   m_ParentPrefab: {fileID: 100100000, guid: 0623b7a2ae9026345bf10526a84d66b3, type: 2}
   m_IsPrefabParent: 0

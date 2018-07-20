@@ -15,6 +15,7 @@ namespace TreeGenerator {
 		[SerializeField] float   width    ; // Distance from the center to the points
 		[SerializeField] float   height   ; // Distance from the previous segment
 		[SerializeField] Vector2 scale    ; // Width/Height scale based on the tree width/height
+		[SerializeField] bool changed;
 
 		public Vector3 Center    { get { return center   ; } set { center    = value; } }
 		public Vector3 Direction { get { return direction; } set { direction = value; } }
@@ -26,11 +27,13 @@ namespace TreeGenerator {
 
 		public Branch Branch     { get { return branch    ; } }
 
-		public BranchSegment (TreeScript treeScript, Vector3 center, Vector3 directionTop, Vector3 directionFront, Vector2 scale) {
+		public BranchSegment (TreeScript treeScript, Branch branch, Vector3 center, Vector3 directionTop, Vector3 directionFront, Vector2 scale) {
+			this.changed = false;
 			this.treeScript = treeScript;
 			this.center = center;
 			this.direction = directionTop;
 			this.scale = scale;
+			this.branch = branch;
 			points = new int[treeScript.Sides * 2];
 			pointDirections = new Vector3[treeScript.Sides * 2];
 
@@ -44,16 +47,19 @@ namespace TreeGenerator {
 				for(int j = 0; j < 2; j++) {
 					treeScript.MeshData[branch.FilterIndex].verticeList.Add (center + position);
 					treeScript.MeshData[branch.FilterIndex].uvsList    .Add (new Vector2(1 - colorValue, 0));
-					points [i * 2 + j] = treeScript.MeshData[branch.FilterIndex].verticeList.Count - 1;
-					pointDirections [i * 2 + j] = (center + position).normalized;
+					points          [i * 2 + j] = treeScript.MeshData[branch.FilterIndex].verticeList.Count - 1;
+					pointDirections [i * 2 + j] = position.normalized;
 				}
-
 				position = UsefulMethods.RotateAroundAxis (position, directionTop, angles);
 			}
 		}
 
 		public BranchSegment(TreeScript treeScript) {
 			this.treeScript = treeScript;
+		}
+
+		public void ResetHeight(BranchSegment previousSegment) {
+			Vector3 newCenter = previousSegment.Center + direction * treeScript.Height * previousSegment.scale.y;
 		}
 
 		public void AddHeight(float amount) {

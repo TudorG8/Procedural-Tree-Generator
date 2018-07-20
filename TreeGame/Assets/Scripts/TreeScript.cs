@@ -33,6 +33,7 @@ namespace TreeGenerator {
 		[SerializeField] public float stageToSetTo;
 		[SerializeField] int totalStages;
 		[SerializeField] int estimatedVerticesPerNewBranch;
+		[SerializeField] float growth;
 
 		public int Sides {
 			get { return sides; }
@@ -100,7 +101,8 @@ namespace TreeGenerator {
 
 		public bool CheckForNewFilter(int newVerticeCount) {
 			if (meshDatas [meshDatas.Count - 1].verticeList.Count + estimatedVerticesPerNewBranch > verticeCount) {
-				if (meshDatas.Count > meshFilters.Count) {
+				// Check if we already have available filters
+				if (meshDatas.Count + 1 > meshFilters.Count) {
 					GameObject filterObj = Instantiate (testPrefab) as GameObject;
 					filterObj.transform.SetParent (filterParent.transform, false);
 					meshFilters.Add(filterObj.GetComponent<MeshFilter> ());
@@ -108,10 +110,16 @@ namespace TreeGenerator {
 					Material material = new Material (materialToUse);
 					material.mainTexture = textureGenerator.GenerateTexture (textureGenerator.GenerateColorPallete (colorGradient));
 					renderer.sharedMaterial = material;
+					meshDatas.Add (new MeshData ());
 				}
 				return true;
 			}
 			return false;
+		}
+
+		public void Generate(float percentage) {
+			growth = percentage;
+			Generate ();
 		}
 			
 		public void Generate() {
@@ -120,6 +128,7 @@ namespace TreeGenerator {
 			randomData = new System.Random (seed);
 
 			meshDatas = new List<MeshData> ();
+			meshDatas.Add (new MeshData ());
 
 			rootBranch = Branch.CreateNewBranch (this, new Vector3 (), Vector3.up, Vector3.right, 1f);
 
@@ -137,7 +146,7 @@ namespace TreeGenerator {
 				totalStages++;
 			}
 
-			SetToPercentage (1f);
+			SetToPercentage (growth);
 		}
 
 		public void SetToPercentage(float percentage) {
@@ -152,11 +161,12 @@ namespace TreeGenerator {
 			List<Branch> lastSetOfBranches = new List<Branch> (); // Holds the latest processed branches. Resets when the currentMeshDataIndex changes.
 			List<BranchSegment> segmentsToTriangulize = new List<BranchSegment> (); // Holds all segments that must be triangulized.
 			List<MeshData> newMeshDatas = new List<MeshData> (); // Holds the new mesh datas
-
 			currentSet.Add (rootBranch);
 			newMeshDatas.Add (new MeshData ());
 			while (currentSet.Count != 0 && stagesCreated < (int)stage) {
-				foreach(Branch branch in currentSet) {
+				List<Branch> newSet = new List<Branch> ();
+				for(int i = 0; i < currentSet.Count; i++) {
+					Branch branch = currentSet [i];
 					// Once this happens, we know that we can include a whole mesh filter without checking what to include
 					if (branch.FilterIndex > currentMeshDataIndex) {
 						newMeshDatas [currentMeshDataIndex] = meshDatas [currentMeshDataIndex];
@@ -164,36 +174,46 @@ namespace TreeGenerator {
 						currentMeshDataIndex++;
 						lastSetOfBranches.Clear ();
 					}
-
+						
 					lastSetOfBranches.Add (branch);
-					currentSet.AddRange (branch.children); 
+					newSet.AddRange (branch.children);
+
+					Debug.Log (meshDatas[branch.FilterIndex]);
+
+					for (int j = 0; j < branch.segments.Count; j++) {
+						BranchSegment segment = branch.segments [j];
+						segment.SetWidth ((width / 2) * growthPercentage * segment.Scale.x);
+					}
 
 					// Found a segment that needs to be triangulized
 					if (stagesCreated == ((int)stage - 1) && branch.children.Count != 0) {
-						BranchSegment previousSegment = branch.segments [branch.segments.Count - 1];
-						BranchSegment currentSegment  = branch.segments [branch.segments.Count];
+						BranchSegment previousSegment = branch.segments [branch.segments.Count - 2];
+						BranchSegment currentSegment  = branch.segments [branch.segments.Count - 1];
 
-						currentSegment.SetWidth ((width / 2) * growthPercentage * currentSegment.Scale.x);
+						float distance = Vector3.Distance (currentSegment.Center, previousSegment.Center);
 
+						//currentSegment.AddHeight (-distance * (1 - stage % 1));
+							
 						segmentsToTriangulize.Add (currentSegment);
 					} 	
 				}
+				currentSet = newSet;
 				stagesCreated++;
 			}
-
+				
 			// Add the last set of branches. We are assured at this point that there will be less than <verticeCount> points
-			for (int i = 0; i < lastSetOfBranches.Count; i++) {
-				Branch branch = lastSetOfBranches [i];
-				for (int j = 0; j < branch.segments.Count; j++) {
-					BranchSegment segment = branch.segments [j];
+			for (int branchIndex = 0; branchIndex < lastSetOfBranches.Count; branchIndex++) {
+				Branch branch = lastSetOfBranches [branchIndex];
+				for (int segmentIndex = 0; segmentIndex < branch.segments.Count; segmentIndex++) {
+					BranchSegment segment = branch.segments [segmentIndex];
 
-					for (int h = 0; h < segment.Points.Length; h++) {
-						newMeshDatas[currentMeshDataIndex].verticeList.Add(meshDatas[currentMeshDataIndex].verticeList[segment.Points[h]]);
-						newMeshDatas[currentMeshDataIndex].uvsList    .Add(meshDatas[currentMeshDataIndex].uvsList    [segment.Points[h]]);
+					for (int pointIndex = 0; pointIndex < segment.Points.Length; pointIndex++) {
+						newMeshDatas [currentMeshDataIndex].verticeList.Add(meshDatas[currentMeshDataIndex].verticeList[segment.Points[pointIndex]]);
+						newMeshDatas [currentMeshDataIndex].uvsList    .Add(meshDatas[currentMeshDataIndex].uvsList    [segment.Points[pointIndex]]);
 					}
 					// Triangles are between 2 segments and as such will be 1 less set than segments
-					if (j != branch.segments.Count - 1) {
-						newMeshDatas [currentMeshDataIndex].triangleList.AddRange (branch.triangles [j]);
+					if (segmentIndex != branch.segments.Count - 1) {
+						newMeshDatas [currentMeshDataIndex].triangleList.AddRange (branch.triangles [segmentIndex]);
 					}
 				}	
 			}
@@ -217,8 +237,8 @@ namespace TreeGenerator {
 				filterParent.transform.GetChild(0).SetParent (recycleParent.transform);
 			}
 
-			for (int i = 0; i < meshDatas.Count; i++) {
-				meshFilters [i].sharedMesh = meshDatas [i].ToMesh ();
+			for (int i = 0; i < newMeshDatas.Count; i++) {
+				meshFilters [i].sharedMesh = newMeshDatas [i].ToMesh ();
 			}
 		}
 	}
