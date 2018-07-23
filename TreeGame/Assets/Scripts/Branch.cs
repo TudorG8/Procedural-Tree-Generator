@@ -65,7 +65,7 @@ namespace TreeGenerator {
 		) {
 			Vector2 bottomScale = Vector2.one;
 			Vector2 topScale    = Vector2.one * treeScript.ScaleChance.GetRandomWithCurve (treeScript.RandomData);
-			Branch branch = CreateNewBranch (treeScript, center, directionTop, directionFront, directionTop, directionFront, bottomScale, topScale, 1, growthPercentage);
+			Branch branch = CreateNewBranch (treeScript, center, directionTop, directionFront, directionTop, directionFront, bottomScale, topScale, 1, growthPercentage, 0);
 			return branch;
 		}
 
@@ -79,16 +79,17 @@ namespace TreeGenerator {
 			Vector2 scaleOld,
 			Vector2 scaleNew,
 			int level,
-			float growthPercentage
+			float growthPercentage,
+			int filterIndex
 		) {
 			Vector3 newCenter = center + newDirectionTop * treeScript.Height * scaleOld.y;
 
 			Branch newBranch = new Branch (treeScript, newDirectionTop, newDirectionFront);
-			newBranch.filterIndex = 0;
+			newBranch.filterIndex = filterIndex;
 			newBranch.level = level;
 
-			BranchSegment firstSegment  = new BranchSegment (treeScript, newBranch, center   , directionTop   , directionFront   , scaleOld);
-			BranchSegment secondSegment = new BranchSegment (treeScript, newBranch, newCenter, newDirectionTop, newDirectionFront, scaleNew);
+			BranchSegment firstSegment  = new BranchSegment (treeScript, treeScript.CurrentMeshData, center   , directionTop   , directionFront   , scaleOld, 1 - scaleOld.x);
+			BranchSegment secondSegment = new BranchSegment (treeScript, treeScript.CurrentMeshData, newCenter, newDirectionTop, newDirectionFront, scaleNew, 1 - scaleNew.x);
 
 			List<Triangle> newTriangles = BranchSegment.TriangulateSegments (firstSegment, secondSegment);
 
@@ -103,8 +104,14 @@ namespace TreeGenerator {
 		}
 
 		public List<Branch> GenerateChildren(System.Random random, float growthPercentage) {
+			if (treeScript.branchCount > 1000000) {
+				Debug.Log ("wtf?");
+				return new List<Branch> ();
+			}
 			if (children.Count == 0 && !end) {
-				treeScript.CheckForNewFilter (treeScript.EstimatedVerticesPerNewBranch);
+				if (treeScript.CheckForNewFilter (treeScript.MeshData, treeScript.EstimatedVerticesPerNewBranch)) {
+					
+				}
 
 				int childrenCount = treeScript.ChildrenChance.GetRandom (random);
 				int angle = (int) (random.NextDouble () * 360); // Starting angle between 0 and 359
@@ -130,22 +137,13 @@ namespace TreeGenerator {
 					KeyValuePair<Vector3, Vector3> newDirections = RotateDirections (directionTop, directionFront, yAngles, angles);
 					Vector3 rotatedFront = UsefulMethods.RotateAroundAxis (directionFront, directionTop, yAngles);
 					Vector2 newScale = scales [i] * segments [segments.Count - 1].Scale;
-
 						
-					Branch child = CreateNewBranch (treeScript, segments [segments.Count - 1].Center, directionTop, rotatedFront, newDirections.Key, newDirections.Value, segments [segments.Count - 1].Scale, newScale, level + 1, growthPercentage);
-					child.filterIndex = treeScript.MeshData.Count - 1;
+					Branch child = CreateNewBranch (treeScript, segments [segments.Count - 1].Center, directionTop, rotatedFront, newDirections.Key, newDirections.Value, segments [segments.Count - 1].Scale, newScale, level + 1, growthPercentage, treeScript.MeshData.Count - 1);
 
+					treeScript.branchCount++;
 					// End of the branch, generate a new segment to close it off
 					if (newScale.x < 0.1) { 
 						child.end = true; 
-						if (false) {
-							Vector3 newCenter = segments [segments.Count - 1].Center + segments [segments.Count - 1].Direction * 0.1f;
-							BranchSegment endSegment = new BranchSegment (treeScript, child, newCenter, segments [segments.Count - 1].Direction, directionFront, Vector2.one * 0.1f);
-							List<Triangle> newTriangles = BranchSegment.TriangulateSegments (segments [segments.Count - 1], endSegment);
-							triangles.Add (newTriangles);
-							segments.Add (endSegment);
-							treeScript.CurrentMeshData.triangleList.AddRange (newTriangles);
-						}
 					} 
 
 					children.Add (child);

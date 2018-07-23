@@ -15,7 +15,7 @@ namespace TreeGenerator {
 		public float GetRandom() {
 			float random = Random.Range (min, max + 1);
 
-			return GetRandom ();
+			return random;
 		}
 
 		public float GetRandom(System.Random random) {

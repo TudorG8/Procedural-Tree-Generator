@@ -23,11 +23,11 @@ namespace TreeGenerator {
 		[SerializeField] Slider speedSlider;
 		[SerializeField] Slider cameraSlider;
 		[SerializeField] Slider minimumHeightSlider;
+		[SerializeField] Toggle autoUpdateToggle;
 		[SerializeField] bool locked;
+		[SerializeField] bool autoUpdate = true;
 
 		void Start() {
-			treeScript.Generate ();
-
 			treeScript.Width = UsefulMethods.GetValueBetweenMinMax (widthSlider.value, 0.5f, 4);
 			treeScript.Height = UsefulMethods.GetValueBetweenMinMax  (heightSlider.value, 1, 6);
 			treeScript.Sides = (int)sidesSlider.value;
@@ -42,15 +42,25 @@ namespace TreeGenerator {
 			treeScript.Generate ();
 			SetLeafColor ();
 			SetBranchColor ();
+			treeScript.Generate ();
 
+			autoUpdate = autoUpdateToggle.isOn;
 		}
 
 		public void Lock() {
 			locked = true;
-			StartCoroutine (LockRoutine (() => {
-				locked = false;
-			}));
+			//StartCoroutine (LockRoutine (() => {
+			//	locked = false;
+			//}));
 		}
+
+		public void SetAutoUpdate() {
+			if (!autoUpdate) {
+				treeScript.Generate ();
+			}
+			autoUpdate = !autoUpdate;
+		}
+
 
 		public IEnumerator LockRoutine(Action action) {
 			for (int i = 0; i < 3; i++) {
@@ -65,7 +75,7 @@ namespace TreeGenerator {
 
 			treeScript.SetToPercentage (percentage);
 
-			//locked = false;
+			locked = false;
 		}
 
 		public void SetWidth(float percentage) {
@@ -73,9 +83,11 @@ namespace TreeGenerator {
 			else Lock();
 
 			treeScript.Width = UsefulMethods.GetValueBetweenMinMax (percentage, 0.5f, 4);
-			treeScript.Generate ();
+			if (autoUpdate) {
+				treeScript.Generate ();
+			}
 
-			//locked = false;
+			locked = false;
 		}
 
 		public void SetHeight(float percentage) {
@@ -83,9 +95,11 @@ namespace TreeGenerator {
 			else Lock();
 
 			treeScript.Height = UsefulMethods.GetValueBetweenMinMax  (percentage, 1, 6);
-			treeScript.Generate ();
+			if (autoUpdate) {
+				treeScript.Generate ();
+			}
 
-			//locked = false;
+			locked = false;
 		}
 
 		public void SetSides(float percentage) {
@@ -93,27 +107,29 @@ namespace TreeGenerator {
 			else Lock();
 
 			treeScript.Sides = (int)percentage;
-			treeScript.Generate ();
+			if (autoUpdate) {
+				treeScript.Generate ();
+			}
 
-			//locked = false;
+			locked = false;
 		}
 
 		public void SetRotationSpeed(float percentage) {
-			if (locked) return;
+			if (locked || !autoUpdate) return;
 			else Lock();
 
 			rotateScript.Speed = UsefulMethods.GetValueBetweenMinMax  (percentage, 0, 80);
 
-			//locked = false;
+			locked = false;
 		}
 
 		public void SetZoomAmount(float percentage) {
-			if (locked) return;
+			if (locked || !autoUpdate) return;
 			else Lock();
 
 			cameraScript.Percentage = percentage;
 
-			//locked = false;
+			locked = false;
 		}
 
 		public void SetMinimumHeight(float percentage) {
@@ -121,9 +137,11 @@ namespace TreeGenerator {
 			else Lock();
 
 			treeScript.MinimumHeight = (int)UsefulMethods.GetValueBetweenMinMax  (percentage, 1, 4);
-			treeScript.Generate ();
+			if (autoUpdate) {
+				treeScript.Generate ();
+			}
 
-			//locked = false;
+			locked = false;
 		}
 
 		public void SetBranchAngle() {
@@ -132,9 +150,11 @@ namespace TreeGenerator {
 
 			treeScript.AngleChance.Min = (int)UsefulMethods.GetValueBetweenMinMax  (angleSlider.CurrentMin, 5, 45);
 			treeScript.AngleChance.Max = (int)UsefulMethods.GetValueBetweenMinMax  (angleSlider.CurrentMax, 5, 45);
-			treeScript.Generate ();
+			if (autoUpdate) {
+				treeScript.Generate ();
+			}
 
-			//locked = false;
+			locked = false;
 		}
 
 		public void SetBranchPercentage() {
@@ -143,9 +163,11 @@ namespace TreeGenerator {
 
 			treeScript.ScaleChance.Min = UsefulMethods.GetValueBetweenMinMax  (percentageSlider.CurrentMin, 0.35f, 0.90f);
 			treeScript.ScaleChance.Max = UsefulMethods.GetValueBetweenMinMax  (percentageSlider.CurrentMax, 0.35f, 0.90f);
-			treeScript.Generate ();
+			if (autoUpdate) {
+				treeScript.Generate ();
+			}
 
-			//locked = false;
+			locked = false;
 		}
 
 		public void SetChildrenChance() {
@@ -159,26 +181,28 @@ namespace TreeGenerator {
 			}
 			treeScript.ChildrenChance.points = randomPoints;
 			treeScript.ChildrenChance.OnValidate ();
-			treeScript.Generate ();
+			if (autoUpdate) {
+				treeScript.Generate ();
+			}
 
-			//locked = false;
+			locked = false;
 		}
 
 		public void SetLeafColor() {
-			if (locked) return;
+			if (locked || !autoUpdate) return;
 			else Lock();
 
 			GradientColorKey[] gCKeys = treeScript.ColorGradient.colorKeys;
 			GradientAlphaKey[] gAKeys = treeScript.ColorGradient.alphaKeys;
 			gCKeys [2].color = leafColor.ColorController.SelectedColor;
 			treeScript.ColorGradient.SetKeys (gCKeys, gAKeys);
-			treeScript.Generate ();
+			treeScript.GenerateNewTexture ();
 
-			//locked = false;
+			locked = false;
 		}
 
 		public void SetBranchColor() {
-			if (locked) return;
+			if (locked || !autoUpdate) return;
 			else Lock();
 
 			GradientColorKey[] gCKeys = treeScript.ColorGradient.colorKeys;
@@ -186,18 +210,18 @@ namespace TreeGenerator {
 			gCKeys [0].color = branchColor.ColorController.SelectedColor;
 			gCKeys [1].color = branchColor.ColorController.SelectedColor;
 			treeScript.ColorGradient.SetKeys (gCKeys, gAKeys);
-			treeScript.Generate ();
+			treeScript.GenerateNewTexture ();
 
-			//locked = false;
+			locked = false;
 		}
 
 		public void Randomize() {
-			if (locked) return;
+			if (locked || !autoUpdate) return;
 			else Lock();
 
 			treeScript.Randomize ();
 
-			//locked = false;
+			locked = false;
 		}
 	}
 }
